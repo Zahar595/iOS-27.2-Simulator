@@ -1,0 +1,13 @@
+{
+  "name": "ios-27-2-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Free iOS 27.2 Simulator — iPhone 18 simulator in the browser (Safari + Settings, boot & update screens)",
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "start": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  }
+}

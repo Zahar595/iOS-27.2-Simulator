@@ -1,0 +1,513 @@
+/* ============ iOS 27.2 Simulator — core (boot · update · home · store · UI) ============ */
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const screen = $('#screen');
+  const statusBar = $('#statusBar');
+  const sbTime = $('#sbTime');
+  const sbRight = $('#sbRight');
+  const homeIndicator = $('#homeIndicator');
+  const bootLayer = $('#bootLayer');
+  const updateLayer = $('#updateLayer');
+  const homeLayer = $('#homeLayer');
+  const appLayer = $('#appLayer');
+  const wallpaper = $('#wallpaper');
+  const dimmer = $('#dimmer');
+  const powerLayer = $('#powerLayer');
+  const screenOff = $('#screenOff');
+
+  /* ================= STORE ================= */
+  const DEFAULT = {
+    /* connectivity */
+    airplane: false, wifi: true, wifiNet: 'HomeNet-5G', askJoin: true, hotspot2: false,
+    bluetooth: true, cellular: true, wifiAssist: true, roaming: 'Off', lowData: false, voiceData: '5G Auto',
+    hotspot: false, hotspotJoin: false,
+    /* notifications & sounds */
+    showPreviews: 'When Unlocked', announce: false, siriSuggest: true, siriLearn: true,
+    ringer: 0.7, warmth: 0.5, vibRing: true, vibSilent: true,
+    ringtone: 'Reflection', textTone: 'Note', kbdClicks: true, lockSound: true, headNotif: true,
+    /* focus / screen time */
+    focusStatus: true, screentime: false, stShare: false, downtime: false,
+    /* general */
+    bgRefresh: 'Wi-Fi & Cellular', h24: false, setTime: true,
+    autoCap: true, autoCorr: true, smartPunct: true, checkSpell: true, dictation: true,
+    region: 'Poland', calendar: 'Gregorian', tempUnit: 'Celsius',
+    airdrop: 'Contacts Only', handoff: true, continuity: true, continuityBlur: true,
+    icloudBackup: true, findMy: true,
+    /* control centre / display */
+    ccAccess: true,
+    appearance: 'light', dark: false, brightness: 0.9, truetone: true,
+    nightMan: false, nightSched: 'Sunset to Sunrise',
+    autolock: '1 Minute', textScale: 1, boldText: false, buttonShape: false,
+    reduceTrans: false, increaseContrast: false, reduceMotion: false,
+    alwayson: true, autobright: true, raiseWake: true,
+    /* home screen */
+    newApps: 'Add to Home Screen', homeSearch: true, notifBadges: true,
+    /* accessibility */
+    voiceOver: false, speakHints: false, zoomMode: false, zoomStyle: 'Full Screen',
+    speakSel: false, speakScreen: false, audioDesc: false,
+    assistive: false, shakeUndo: true, reachability: true, touchAccom: 'Off',
+    switchCtrl: false, voiceCtrl: false, soundRec: false, rtt: false,
+    siriAccess: false, guided: false,
+    /* wallpaper */
+    wallpaper: 'aurora',
+    /* siri */
+    appleIntel: true, listenSiri: true, typeSiri: false,
+    siriFeedback: 'Always On', siriVoice: 'Voice 2',
+    /* face id / sos / battery */
+    faceUnlock: true, faceAutofill: true, facePay: true, faceAttention: true,
+    passDelay: 'Immediately', eraseData: false,
+    sosHold: true, sosFive: true, sosAuto: true,
+    battery: 87, lowpower: false, optCharge: true,
+    /* privacy */
+    location: true, sfTracking: true, askNoTrack: false,
+    accContacts: false, accCalendars: false, accReminders: false,
+    accMic: false, accCamera: false, accPhotos: false, accBluetooth: false,
+    analytics: false, shareSiri: false, improveHealth: false,
+    personalAds: false, lockdown: false,
+    /* safari settings */
+    engine: 'Google', suggestions: true, popups: true, hideIP: 'From Trackers',
+    cookies: 'Allow from Websites I Visit', fraud: true, openLinks: 'In New Tab',
+    tabLayout: 'Automatic', camAccess: 'Ask', micAccess: 'Ask', locAccess: 'Ask',
+  };
+  ['donotdisturb', 'personal', 'sleep', 'work', 'driving'].forEach((s) => {
+    DEFAULT['focus_' + s] = false;
+    DEFAULT['focusStatus_' + s] = true;
+    DEFAULT['focusShare_' + s] = 'On';
+  });
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const LS_KEY = 'ios272sim-state';
+
+  let store = clone(DEFAULT);
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) Object.assign(store, JSON.parse(raw));
+  } catch (e) {}
+
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  function effect(k, v) {
+    switch (k) {
+      case 'appearance': {
+        const dark = v === 'dark' || (v === 'auto' && (new Date().getHours() >= 19 || new Date().getHours() < 7));
+        store.dark = dark;
+        applyTheme();
+        break;
+      }
+      case 'dark': applyTheme(); break;
+      case 'brightness': dimmer.style.opacity = String(Math.max(0, (1 - v) * 0.55)); break;
+      case 'textScale': screen.style.setProperty('--ts', String(v)); break;
+      case 'boldText': screen.classList.toggle('bold', !!v); break;
+      case 'reduceMotion': screen.classList.toggle('reduce-motion', !!v); break;
+      case 'wallpaper': wallpaper.className = 'wallpaper wp-' + v; break;
+      case 'lowpower': case 'battery': case 'airplane': case 'wifi': case 'cellular': case 'h24':
+        renderStatus(); renderClock(); break;
+      default: break;
+    }
+  }
+
+  const Store = {
+    get(k) { return k in store ? store[k] : (k in DEFAULT ? DEFAULT[k] : ''); },
+    set(k, v) {
+      store[k] = v;
+      persist();
+      effect(k, v);
+    },
+    resetAll() {
+      store = clone(DEFAULT);
+      try { localStorage.removeItem(LS_KEY); } catch (e) {}
+      applyAll();
+    },
+    all() { return store; },
+  };
+  window.Store = Store;
+
+  function applyTheme() {
+    screen.dataset.theme = store.dark ? 'dark' : 'light';
+    updateChrome();
+  }
+
+  function applyAll() {
+    applyTheme();
+    dimmer.style.opacity = String(Math.max(0, (1 - store.brightness) * 0.55));
+    screen.style.setProperty('--ts', String(store.textScale));
+    screen.classList.toggle('bold', !!store.boldText);
+    screen.classList.toggle('reduce-motion', !!store.reduceMotion);
+    wallpaper.className = 'wallpaper wp-' + store.wallpaper;
+    renderStatus();
+    renderClock();
+  }
+
+  /* ================= UI HELPERS ================= */
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  let toastEl = null;
+  let toastTimer = null;
+  function toast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'toast';
+      screen.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    requestAnimationFrame(() => toastEl.classList.add('on'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1900);
+  }
+
+  function picker({ title, options, selected, onPick }) {
+    const bd = document.createElement('div');
+    bd.className = 'sheet-backdrop';
+    bd.innerHTML = `<div class="sheet">
+      <div class="sheet-group">
+        ${title ? `<div class="sheet-title">${esc(title)}</div>` : ''}
+        ${options.map((o) => `<button class="sheet-opt${o === selected ? ' sel' : ''}" data-v="${esc(o)}">${esc(o)}<span class="tick">${ICONS.check}</span></button>`).join('')}
+      </div>
+      <button class="sheet-cancel">Cancel</button>
+    </div>`;
+    screen.appendChild(bd);
+    requestAnimationFrame(() => bd.classList.add('on'));
+    const close = () => { bd.classList.remove('on'); setTimeout(() => bd.remove(), 250); };
+    bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+    bd.querySelectorAll('.sheet-opt').forEach((b) =>
+      b.addEventListener('click', () => { close(); if (onPick) onPick(b.dataset.v); })
+    );
+    bd.querySelector('.sheet-cancel').addEventListener('click', close);
+  }
+
+  function alertBox({ title, msg, buttons }) {
+    const bd = document.createElement('div');
+    bd.className = 'alert-backdrop';
+    bd.innerHTML = `<div class="alert"><div class="alert-body"><h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}</div>
+      <div class="alert-btns">${buttons.map((b, i) => `<button data-i="${i}" class="${b.danger ? 'danger' : ''}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    screen.appendChild(bd);
+    requestAnimationFrame(() => bd.classList.add('on'));
+    const close = () => { bd.classList.remove('on'); setTimeout(() => bd.remove(), 200); };
+    bd.querySelectorAll('button').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const b = buttons[parseInt(btn.dataset.i, 10)];
+        close();
+        if (b.onClick) setTimeout(b.onClick, 120);
+      })
+    );
+    bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+  }
+
+  window.UI = { toast, picker, alert: alertBox };
+
+  /* ================= STATUS BAR / CLOCK ================= */
+  function renderStatus() {
+    const airplane = Store.get('airplane');
+    let html = '';
+    if (airplane) {
+      html += `<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 2.6c.72 0 1.25.62 1.25 1.44v4.2l7.1 4.15c.6.35.95.98.95 1.67v1.5l-8.05-2.4v4.25l2.3 1.72c.35.26.55.66.55 1.08v1.2L12 19.7l-4.1 1.11v-1.2c0-.42.2-.82.55-1.08l2.3-1.72v-4.25L2.65 15.56v-1.5c0-.69.35-1.32.95-1.67l7.1-4.15V4.04c0-.82.53-1.44 1.3-1.44z"/></svg>`;
+    } else {
+      if (Store.get('cellular')) html += ICONS.cellular;
+      if (Store.get('wifi')) html += ICONS.wifi;
+    }
+    const pct = Math.round(Store.get('battery'));
+    const cls = Store.get('lowpower') ? 'heat' : (pct <= 20 ? 'low' : '');
+    html += `<span class="sb-batt ${cls}"><span class="pct">${pct}</span><span class="sb-batt-body"><span class="sb-batt-fill" style="width:${pct}%"></span></span></span>`;
+    sbRight.innerHTML = html;
+  }
+
+  function timeString() {
+    const d = new Date();
+    return Store.get('h24')
+      ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+      : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  function renderClock() {
+    const t = timeString();
+    sbTime.textContent = t;
+    const cwT = $('#cwTime');
+    const cwD = $('#cwDate');
+    if (cwT) cwT.textContent = t;
+    if (cwD) cwD.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  setInterval(renderClock, 10000);
+
+  function setState(s) { screen.dataset.state = s; }
+
+  function updateChrome() {
+    const appOpen = !!currentApp;
+    const dark = !!store.dark;
+    let chrome;
+    if (!appOpen) chrome = 'light'; // home wallpaper → white glyphs
+    else chrome = dark ? 'light' : 'dark'; // light theme app → dark glyphs
+    screen.dataset.chrome = chrome;
+  }
+
+  /* ================= BOOT / UPDATE / HOME ================= */
+  let seq = 0;
+  let currentApp = null;
+
+  document.querySelectorAll('.apple-logo').forEach((el) => { el.innerHTML = APPLE_LOGO; });
+  $('#iconSafari').querySelector('.app-glyph').innerHTML = APP_GLYPHS.safari;
+  $('#iconSettings').querySelector('.app-glyph').innerHTML = APP_GLYPHS.settings;
+
+  function barAnim(el, dur, done) {
+    const token = seq;
+    const t0 = performance.now();
+    el.style.width = '0%';
+    function step(t) {
+      if (token !== seq) return;
+      const p = Math.min(1, (t - t0) / dur);
+      el.style.width = (p * 100).toFixed(1) + '%';
+      if (p < 1) requestAnimationFrame(step);
+      else if (done) done();
+    }
+    requestAnimationFrame(step);
+  }
+
+  function runBoot() {
+    seq++;
+    const token = seq;
+    powerLayer.hidden = true;
+    screenOff.hidden = true;
+    closeAppNow();
+    setState('boot');
+    bootLayer.hidden = false;
+    updateLayer.hidden = true;
+    homeLayer.hidden = true;
+    homeLayer.classList.remove('on');
+    $('#updStripes').hidden = true;
+    $('#updFill').style.width = '0%';
+
+    const bootFill = $('#bootFill');
+    barAnim(bootFill, 1900, () => {
+      if (token !== seq) return;
+      setTimeout(() => {
+        if (token !== seq) return;
+        runUpdate(token);
+      }, 350);
+    });
+  }
+
+  function runUpdate(token) {
+    bootLayer.hidden = true;
+    updateLayer.hidden = false;
+    setState('update');
+
+    const fill = $('#updFill');
+    const stripes = $('#updStripes');
+    const title = $('#updTitle');
+    const status = $('#updStatus');
+    const eta = $('#updEta');
+    stripes.hidden = true;
+    fill.hidden = false;
+    title.textContent = 'Downloading iPhone 27.2';
+
+    const dur = 4300;
+    const t0 = performance.now();
+    function step(t) {
+      if (token !== seq) return;
+      const p = Math.min(1, (t - t0) / dur);
+      fill.style.width = (p * 100).toFixed(1) + '%';
+      const gb = (p * 4.81).toFixed(2);
+      status.textContent = `${Math.round(p * 100)}% — ${gb} GB of 4.81 GB`;
+      eta.textContent = p < 1 ? `About ${Math.max(1, Math.ceil((1 - p) * 8))} minutes remaining` : 'Finishing download…';
+      if (p < 1) requestAnimationFrame(step);
+      else preparePhase(token);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function preparePhase(token) {
+    if (token !== seq) return;
+    const fill = $('#updFill');
+    const stripes = $('#updStripes');
+    const title = $('#updTitle');
+    const status = $('#updStatus');
+    const eta = $('#updEta');
+    stripes.hidden = false;
+    fill.style.width = '100%';
+    title.textContent = 'Preparing iPhone 27.2';
+    status.textContent = 'Preparing update…';
+    eta.textContent = 'Time remaining: about 1 minute';
+    setTimeout(() => {
+      if (token !== seq) return;
+      title.textContent = 'Verifying Update…';
+      status.textContent = 'Verifying iOS 27.2 (24C100)';
+      eta.textContent = 'Do not disconnect your iPhone.';
+      setTimeout(() => {
+        if (token !== seq) return;
+        showHome();
+      }, 1100);
+    }, 1600);
+  }
+
+  function skipUpdate() {
+    seq++;
+    showHome();
+  }
+
+  function showHome() {
+    seq++;
+    bootLayer.hidden = true;
+    updateLayer.hidden = true;
+    homeLayer.hidden = false;
+    homeLayer.classList.add('on');
+    setState('home');
+    updateChrome();
+    renderStatus();
+    renderClock();
+  }
+
+  updateLayer.addEventListener('click', skipUpdate);
+  bootLayer.addEventListener('click', () => { if (!bootLayer.hidden) skipUpdate(); });
+
+  /* ================= APPS ================= */
+  function openApp(name) {
+    if (currentApp === name || screenOff.hidden === false) return;
+    currentApp = name;
+    appLayer.hidden = false;
+    appLayer.classList.remove('off');
+    if (name === 'settings') {
+      appLayer.innerHTML = '';
+      SettingsApp.mount(appLayer);
+    } else if (name === 'safari') {
+      appLayer.innerHTML = '';
+      SafariApp.mount(appLayer);
+    }
+    requestAnimationFrame(() => appLayer.classList.add('on'));
+    setState('app');
+    updateChrome();
+  }
+
+  function closeAppNow() {
+    if (!currentApp) return;
+    if (currentApp === 'settings') SettingsApp.unmount();
+    if (currentApp === 'safari') SafariApp.unmount();
+    currentApp = null;
+    appLayer.classList.remove('on');
+    appLayer.hidden = true;
+    appLayer.innerHTML = '';
+    if (screen.dataset.state === 'app') setState('home');
+    updateChrome();
+  }
+
+  function closeAppAnimated() {
+    if (!currentApp) return;
+    if (currentApp === 'settings') SettingsApp.unmount();
+    if (currentApp === 'safari') SafariApp.unmount();
+    currentApp = null;
+    appLayer.classList.remove('on');
+    appLayer.classList.add('off');
+    setState('home');
+    updateChrome();
+    setTimeout(() => {
+      if (!currentApp) {
+        appLayer.hidden = true;
+        appLayer.classList.remove('off');
+        appLayer.innerHTML = '';
+      }
+    }, 230);
+  }
+
+  document.querySelectorAll('.app-icon').forEach((btn) =>
+    btn.addEventListener('click', () => openApp(btn.dataset.app))
+  );
+  homeIndicator.addEventListener('click', () => { if (currentApp) closeAppAnimated(); });
+
+  /* ================= POWER ================= */
+  function shutdown() {
+    closeAppAnimated();
+    powerLayer.hidden = false;
+    resetKnob();
+  }
+
+  function powerOff() {
+    seq++;
+    powerLayer.hidden = true;
+    screenOff.hidden = false;
+    setState('off');
+    resetKnob();
+  }
+
+  function turnOn() {
+    if (screenOff.hidden) return;
+    runBoot();
+  }
+
+  $('#powerBtn').addEventListener('click', () => {
+    if (!screenOff.hidden) { turnOn(); return; }
+    if (!powerLayer.hidden) { powerLayer.hidden = true; resetKnob(); return; }
+    shutdown();
+  });
+  screenOff.addEventListener('click', turnOn);
+  $('#s2pCancel').addEventListener('click', () => { powerLayer.hidden = true; resetKnob(); });
+
+  /* slide-to-power-off */
+  const knob = $('#s2pKnob');
+  const track = $('#s2p');
+  let dragging = false;
+  let knobX = 0;
+  const maxTravel = () => track.clientWidth - knob.offsetWidth - 6;
+
+  function resetKnob() {
+    dragging = false;
+    knobX = 0;
+    knob.style.transition = 'transform 0.2s';
+    knob.style.transform = 'translateX(0)';
+    setTimeout(() => { knob.style.transition = ''; }, 220);
+  }
+
+  knob.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    knob.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  knob.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const r = track.getBoundingClientRect();
+    const ratio = (e.clientX - r.left) / r.width;
+    knobX = Math.max(0, Math.min(maxTravel(), ratio * track.clientWidth - knob.offsetWidth / 2 - 3));
+    knob.style.transform = `translateX(${knobX}px)`;
+  });
+  knob.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    if (knobX >= maxTravel() * 0.82) powerOff();
+    else resetKnob();
+  });
+  knob.addEventListener('pointercancel', resetKnob);
+
+  /* ================= SIM API ================= */
+  window.Sim = {
+    shutdown,
+    powerOff,
+    turnOn,
+    replayBoot: runBoot,
+    factoryReset() {
+      Store.resetAll();
+      closeAppNow();
+      powerLayer.hidden = true;
+      runBoot();
+      toast('All content and settings erased');
+    },
+    toast,
+  };
+
+  $('#replayBtn').addEventListener('click', () => runBoot());
+
+  /* ================= LAYOUT ================= */
+  const device = $('#device');
+  const wrap = $('#deviceWrap');
+  function fit() {
+    const availH = window.innerHeight - 250;
+    const availW = window.innerWidth - 24;
+    const s = Math.max(0.35, Math.min(1, availH / 868, availW / 414));
+    wrap.style.width = 414 * s + 'px';
+    wrap.style.height = 868 * s + 'px';
+    device.style.transform = `scale(${s})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* ================= INIT ================= */
+  applyAll();
+  runBoot();
+})();
