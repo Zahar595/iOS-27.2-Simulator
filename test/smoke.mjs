@@ -211,6 +211,15 @@ $('#s2pCancel').click();
 await sleep(60);
 check('cancel closes power menu', $('#powerLayer').hidden === true && $('#screenOff').hidden === true);
 
+console.log('· fullscreen mode');
+$('#fsBtn').click();
+await sleep(80);
+check('fullscreen class applied', window.document.body.classList.contains('fs-on'));
+check('stage is the fullscreen container', !!$('#stage') && !!$('#fsExit'));
+$('#fsExit').click();
+await sleep(80);
+check('fullscreen exited', !window.document.body.classList.contains('fs-on'));
+
 console.log('· persistence');
 window.Store.set('brightness', 0.5);
 const raw = window.localStorage.getItem('ios272sim-state');

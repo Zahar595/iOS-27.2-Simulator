@@ -15,7 +15,8 @@
     <p class="tagline">Free iPhone&nbsp;18 simulator in your browser — boot screen, iOS&nbsp;27.2 update, Safari &amp; full Settings. No ads, no account.</p>
   </header>
 
-  <main class="stage">
+  <main class="stage" id="stage">
+    <button class="fs-exit" id="fsExit" aria-label="Exit fullscreen">✕ Exit fullscreen</button>
     <div class="device-wrap" id="deviceWrap">
       <div class="device" id="device">
         <!-- physical buttons -->
@@ -95,8 +96,11 @@
     </div>
 
     <div class="stage-controls">
-      <button class="ctl-btn" id="replayBtn">↻ Replay boot &amp; update</button>
-      <span class="ctl-hint">Side button: tap = lock · hold = power menu · Home bar = Start Screen</span>
+      <div class="ctl-row">
+        <button class="ctl-btn" id="replayBtn">↻ Replay boot &amp; update</button>
+        <button class="ctl-btn" id="fsBtn" aria-label="Enter fullscreen">⛶ Fullscreen</button>
+      </div>
+      <span class="ctl-hint">Side button: tap = lock · hold = power menu · Home bar = Start Screen · F = fullscreen</span>
     </div>
   </main>
 

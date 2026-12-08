@@ -536,6 +536,61 @@
 
   $('#replayBtn').addEventListener('click', () => runBoot());
 
+  /* ================= FULLSCREEN ================= */
+  const stageEl = $('#stage');
+  const fsBtn = $('#fsBtn');
+  const fsExit = $('#fsExit');
+  let fsActive = false;
+
+  function applyFsClass(on) {
+    if (fsActive === on) { fit(); return; }
+    fsActive = on;
+    document.body.classList.toggle('fs-on', on);
+    fit();
+  }
+
+  async function enterFs() {
+    if (fsActive) return;
+    applyFsClass(true); // CSS fullscreen works everywhere (incl. iPhone Safari)
+    try {
+      if (stageEl.requestFullscreen) await stageEl.requestFullscreen(); // native where supported
+      else if (stageEl.webkitRequestFullscreen) stageEl.webkitRequestFullscreen();
+    } catch (e) { /* keep the CSS fallback */ }
+    fit();
+  }
+
+  function exitFs() {
+    const el = document.fullscreenElement || document.webkitFullscreenElement;
+    try {
+      if (el && el.exitFullscreen) el.exitFullscreen();
+      else if (el && el.webkitExitFullscreen) el.webkitExitFullscreen();
+    } catch (e) {}
+    applyFsClass(false);
+  }
+
+  function toggleFs() {
+    if (fsActive || document.fullscreenElement || document.webkitFullscreenElement) exitFs();
+    else enterFs();
+  }
+
+  fsBtn.addEventListener('click', () => toggleFs());
+  fsExit.addEventListener('click', () => exitFs());
+
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) =>
+    document.addEventListener(ev, () => {
+      const el = document.fullscreenElement || document.webkitFullscreenElement;
+      if (el) applyFsClass(true);
+      else if (fsActive) applyFsClass(false); // user pressed ESC / left fullscreen
+    })
+  );
+
+  window.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFs(); }
+    else if (e.key === 'Escape' && fsActive && !document.fullscreenElement && !document.webkitFullscreenElement) exitFs();
+  });
+
   /* ================= LAYOUT ================= */
   const device = $('#device');
   const wrap = $('#deviceWrap');
@@ -556,10 +611,13 @@
       const cs = getComputedStyle(stage);
       stagePad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
     }
-    const gaps = 24;
-    const availH = vh - chromeH - stagePad - gaps - 12;
-    const availW = vw - 16;
-    const s = Math.max(0.3, Math.min(1, availH / 868, availW / 414));
+    const fs = document.body.classList.contains('fs-on');
+    const gaps = fs ? 10 : 24;
+    const availH = vh - chromeH - stagePad - gaps - (fs ? 6 : 12);
+    const availW = vw - (fs ? 12 : 16);
+    // in fullscreen the device may scale beyond 1 to truly fill the screen
+    const maxScale = fs ? 1.4 : 1;
+    const s = Math.max(0.3, Math.min(maxScale, availH / 868, availW / 414));
     wrap.style.width = 414 * s + 'px';
     wrap.style.height = 868 * s + 'px';
     device.style.transform = `scale(${s})`;

@@ -13,7 +13,8 @@ Open the site, watch the Apple boot screen, the **Downloading iPhone 27.2** upda
 - **Start Screen** — clock widget, live status bar (signal / Wi-Fi / battery), wallpapers
 - **Safari** — bottom address bar, favorites, tabs overview, back/forward, privacy report, share sheet; real sites load in an embedded frame with a friendly fallback + “Open in New Tab” when a site refuses to be embedded
 - **Settings** — the complete iPhone 18 (iOS 27.2) settings tree: Airplane Mode, Wi-Fi, Bluetooth, Cellular, Personal Hotspot, Notifications, Sounds & Haptics, Focus, Screen Time, General (About / Software Update / iPhone Storage / Date & Time / Keyboard / Language & Region / Reset), Control Center, Display & Brightness (Light/Dark/Auto appearance + brightness slider), Home Screen & App Library, Accessibility, Wallpaper (6 live wallpapers), Apple Intelligence & Siri, Face ID & Passcode, Emergency SOS, Battery (Low Power Mode), Privacy & Security, and Safari settings — all interactive and persisted locally
-- **Side button** — slide-to-power-off, then power on again to replay the boot
+- **Fullscreen** — ⛶ button or the `F` key fills the screen with the iPhone (native Fullscreen API on desktop/Android, CSS fullscreen fallback on iPhone Safari), Esc / ✕ to exit
+- **Side button** — tap = lock, hold = slide-to-power-off, then power on again to replay the boot
 - **No App Store** — intentionally excluded; only Safari and Settings are installed
 - Works offline after first load; no ads, no accounts, no tracking
 
