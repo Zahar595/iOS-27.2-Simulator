@@ -193,15 +193,23 @@ $('#sfTabsDone').click();
 await sleep(80);
 check('tabs view closed', !$('#sfTabsView').classList.contains('on'));
 
-console.log('· power off / on');
+console.log('· lock & power menu');
 $('#homeIndicator').click();
 await sleep(350);
-$('#powerBtn').click();
+$('#powerBtn').click(); // quick tap → lock
 await sleep(80);
-check('slide-to-power-off shown', $('#powerLayer').hidden === false);
+check('short press locks the screen', $('#screenOff').hidden === false && $('#screenOff').dataset.mode === 'lock');
+check('power menu not shown on tap', $('#powerLayer').hidden === true);
+$('#screenOff').click(); // tap to wake
+await sleep(80);
+check('wake returns to Start Screen', $('#screenOff').hidden === true && $('#screen').dataset.state === 'home');
+$('#powerBtn').dispatchEvent(new window.Event('pointerdown')); // press & hold
+await sleep(560);
+check('hold opens slide-to-power-off', $('#powerLayer').hidden === false);
+$('#powerBtn').dispatchEvent(new window.Event('pointerup'));
 $('#s2pCancel').click();
-await sleep(50);
-check('cancel hides power layer', $('#powerLayer').hidden === true);
+await sleep(60);
+check('cancel closes power menu', $('#powerLayer').hidden === true && $('#screenOff').hidden === true);
 
 console.log('· persistence');
 window.Store.set('brightness', 0.5);

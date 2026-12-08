@@ -413,32 +413,73 @@
   );
   homeIndicator.addEventListener('click', () => { if (currentApp) closeAppAnimated(); });
 
-  /* ================= POWER ================= */
-  function shutdown() {
-    closeAppAnimated();
+  /* ================= POWER / LOCK ================= */
+  let preLockState = 'home';
+
+  function openPowerMenu() {
+    if (!powerLayer.hidden) return;
+    if (!screenOff.hidden) {
+      // wake first so the slider is visible above the locked screen
+      screenOff.hidden = true;
+      setState(preLockState === 'app' && currentApp ? 'app' : 'home');
+      updateChrome();
+    }
     powerLayer.hidden = false;
     resetKnob();
   }
 
+  function lockScreen() {
+    if (!screenOff.hidden) return;
+    preLockState = screen.dataset.state === 'app' ? 'app' : 'home';
+    screenOff.dataset.mode = 'lock';
+    const hint = screenOff.querySelector('.off-hint');
+    if (hint) hint.textContent = 'Press the side button or tap to wake';
+    screenOff.hidden = false;
+    setState('off');
+  }
+
   function powerOff() {
     seq++;
+    closeAppNow();
     powerLayer.hidden = true;
+    screenOff.dataset.mode = 'off';
+    const hint = screenOff.querySelector('.off-hint');
+    if (hint) hint.textContent = 'Press the side button to turn on';
     screenOff.hidden = false;
     setState('off');
     resetKnob();
   }
 
-  function turnOn() {
+  function wake() {
     if (screenOff.hidden) return;
-    runBoot();
+    const mode = screenOff.dataset.mode;
+    screenOff.hidden = true;
+    if (mode === 'off') { runBoot(); return; }
+    setState(preLockState === 'app' && currentApp ? 'app' : 'home');
+    updateChrome();
+    renderStatus();
   }
 
-  $('#powerBtn').addEventListener('click', () => {
-    if (!screenOff.hidden) { turnOn(); return; }
-    if (!powerLayer.hidden) { powerLayer.hidden = true; resetKnob(); return; }
-    shutdown();
+  /* side button: quick tap = lock, press & hold (450 ms) = power menu */
+  const powerBtn = $('#powerBtn');
+  let holdTimer = null;
+  let holdFired = false;
+  powerBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+  powerBtn.addEventListener('pointerdown', () => {
+    holdFired = false;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => { holdFired = true; openPowerMenu(); }, 450);
   });
-  screenOff.addEventListener('click', turnOn);
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
+    powerBtn.addEventListener(ev, () => clearTimeout(holdTimer))
+  );
+  powerBtn.addEventListener('click', () => {
+    if (holdFired) { holdFired = false; return; }
+    if (!screenOff.hidden) { wake(); return; }
+    if (!powerLayer.hidden) { powerLayer.hidden = true; resetKnob(); return; }
+    lockScreen();
+  });
+  screenOff.addEventListener('click', wake);
   $('#s2pCancel').addEventListener('click', () => { powerLayer.hidden = true; resetKnob(); });
 
   /* slide-to-power-off */
@@ -477,9 +518,11 @@
 
   /* ================= SIM API ================= */
   window.Sim = {
-    shutdown,
+    shutdown: openPowerMenu,
     powerOff,
-    turnOn,
+    turnOn: wake,
+    wake,
+    lock: lockScreen,
     replayBoot: runBoot,
     factoryReset() {
       Store.resetAll();
@@ -497,15 +540,36 @@
   const device = $('#device');
   const wrap = $('#deviceWrap');
   function fit() {
-    const availH = window.innerHeight - 250;
-    const availW = window.innerWidth - 24;
-    const s = Math.max(0.35, Math.min(1, availH / 868, availW / 414));
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+    // measure the real height of everything around the device (respects CSS breakpoints)
+    const header = document.querySelector('.site-header');
+    const controls = document.querySelector('.stage-controls');
+    const footer = document.querySelector('.site-footer');
+    const stage = document.querySelector('.stage');
+    const chromeH =
+      (header && getComputedStyle(header).display !== 'none' ? header.offsetHeight : 0) +
+      (controls && getComputedStyle(controls).display !== 'none' ? controls.offsetHeight : 0) +
+      (footer && getComputedStyle(footer).display !== 'none' ? footer.offsetHeight : 0);
+    let stagePad = 20;
+    if (stage) {
+      const cs = getComputedStyle(stage);
+      stagePad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    }
+    const gaps = 24;
+    const availH = vh - chromeH - stagePad - gaps - 12;
+    const availW = vw - 16;
+    const s = Math.max(0.3, Math.min(1, availH / 868, availW / 414));
     wrap.style.width = 414 * s + 'px';
     wrap.style.height = 868 * s + 'px';
     device.style.transform = `scale(${s})`;
   }
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  window.addEventListener('load', fit);
   fit();
+  setTimeout(fit, 200);
 
   /* ================= INIT ================= */
   applyAll();
