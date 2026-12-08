@@ -102,6 +102,15 @@
       case 'textScale': screen.style.setProperty('--ts', String(v)); break;
       case 'boldText': screen.classList.toggle('bold', !!v); break;
       case 'reduceMotion': screen.classList.toggle('reduce-motion', !!v); break;
+      case 'reduceTrans': screen.classList.toggle('no-trans', !!v); break;
+      case 'increaseContrast': screen.classList.toggle('hi-contrast', !!v); break;
+      case 'buttonShape': screen.classList.toggle('btn-shape', !!v); break;
+      case 'notifBadges': screen.classList.toggle('badges-off', !v); break;
+      case 'warmth': {
+        const wl = document.getElementById('warmLayer');
+        if (wl) wl.style.opacity = String(Math.max(0, Math.min(1, Number(v) || 0)) * 0.32);
+        break;
+      }
       case 'wallpaper': wallpaper.className = 'wallpaper wp-' + v; break;
       case 'lowpower': case 'battery': case 'airplane': case 'wifi': case 'cellular': case 'h24':
         renderStatus(); renderClock(); break;
@@ -136,6 +145,12 @@
     screen.style.setProperty('--ts', String(store.textScale));
     screen.classList.toggle('bold', !!store.boldText);
     screen.classList.toggle('reduce-motion', !!store.reduceMotion);
+    screen.classList.toggle('no-trans', !!store.reduceTrans);
+    screen.classList.toggle('hi-contrast', !!store.increaseContrast);
+    screen.classList.toggle('btn-shape', !!store.buttonShape);
+    screen.classList.toggle('badges-off', !store.notifBadges);
+    const warmLayer = document.getElementById('warmLayer');
+    if (warmLayer) warmLayer.style.opacity = String(Math.max(0, Math.min(1, Number(store.warmth) || 0)) * 0.32);
     wallpaper.className = 'wallpaper wp-' + store.wallpaper;
     renderStatus();
     renderClock();
@@ -463,8 +478,13 @@
   /* apps with a dark full-screen background → keep status-bar glyphs white */
   const DARK_APPS = new Set(['calculator']);
 
+  /* every app lives either in the MINI registry (all mini apps) or in IMPL */
+  function implFor(name) {
+    return (window.MINI && window.MINI[name]) || IMPL[name] || null;
+  }
+
   function unmountApp(name) {
-    const impl = IMPL[name];
+    const impl = implFor(name);
     if (impl && impl.unmount) impl.unmount();
   }
 
@@ -474,8 +494,8 @@
     appLayer.hidden = false;
     appLayer.classList.remove('off');
     appLayer.innerHTML = '';
-    const impl = IMPL[name];
-    if (impl) impl.mount(appLayer);
+    const impl = implFor(name);
+    if (impl) impl.mount(appLayer, CATALOG.find((a) => a.id === name));
     else {
       const meta = CATALOG.find((a) => a.id === name) || { id: name, label: name };
       window.AppPlaceholder.mount(appLayer, meta);

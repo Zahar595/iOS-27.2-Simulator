@@ -1,5 +1,6 @@
 /* ============ iOS 27.2 Simulator — Settings app (iPhone 18 · iOS 27.2) ============ */
 (function () {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const C = {
     blue: '#007AFF', red: '#FF3B30', green: '#34C759', orange: '#FF9500',
     yellow: '#FFCC00', teal: '#5AC8FA', indigo: '#5856D6', pink: '#FF2D55',
@@ -24,42 +25,110 @@
   /* ================= PAGES ================= */
   const pages = {};
 
-  /* --- Apple Account --- */
+  /* --- Apple Account: nothing pre-made — the user creates their own --- */
   pages.appleAccount = {
     title: 'Apple Account',
     groups: [
       {
         rows: [{
           type: 'custom',
-          render(el) {
-            el.innerHTML = `
-              <div class="s-group" style="margin-top:4px">
-                <div class="s-profile" style="cursor:default">
-                  <div class="s-avatar">A</div>
-                  <div class="s-profile-info">
-                    <div class="s-profile-name">Apple Account</div>
-                    <div class="s-profile-sub">iCloud+, Find My, Family Sharing</div>
+          render(el, ctx) {
+            const email = window.Store.get('accEmail');
+            const name = window.Store.get('accName');
+            const signed = !!email;
+            if (!signed) {
+              el.innerHTML = `
+                <div class="s-group acc-card">
+                  <div class="acc-hero">👤</div>
+                  <h3 class="acc-title">Create your Apple Account</h3>
+                  <p class="acc-sub">No account is pre-made — create your own in seconds. It stays only on this device, everything remains free.</p>
+                  <input class="acc-input" id="accNameI" placeholder="First and last name" autocomplete="off">
+                  <input class="acc-input" id="accEmailI" placeholder="name@example.com" type="email" autocomplete="off">
+                  <input class="acc-input" id="accPassI" placeholder="Password (6+ characters)" type="password" autocomplete="new-password">
+                  <button class="acc-btn primary" id="accCreate">Create Account</button>
+                  <div class="acc-or">or sign in with an existing account</div>
+                  <input class="acc-input" id="accSignEmailI" placeholder="Apple ID (email)" type="email" autocomplete="username">
+                  <button class="acc-btn" id="accSignIn">Sign In</button>
+                  <div class="acc-err" id="accErr" hidden></div>
+                </div>
+                <div class="s-group">
+                  <div class="s-gfooter" style="padding:10px 16px 14px">iCloud, Find My and backups unlock once you create your account. This simulator never sends your data anywhere — no ads, no tracking.</div>
+                </div>`;
+              const err = (m) => { const e2 = el.querySelector('#accErr'); e2.textContent = m; e2.hidden = false; };
+              el.querySelector('#accCreate').addEventListener('click', () => {
+                const n = el.querySelector('#accNameI').value.trim();
+                const em = el.querySelector('#accEmailI').value.trim();
+                const pw = el.querySelector('#accPassI').value;
+                if (n.length < 2) return err('Enter your first and last name.');
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err('Enter a valid email address.');
+                if (pw.length < 6) return err('Password must be at least 6 characters.');
+                window.Store.set('accName', n);
+                window.Store.set('accEmail', em.toLowerCase());
+                window.UI.toast(`Welcome, ${n.split(' ')[0]} — account created ✓`);
+                ctx.refresh();
+              });
+              el.querySelector('#accSignIn').addEventListener('click', () => {
+                const em = el.querySelector('#accSignEmailI').value.trim();
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err('Enter a valid Apple ID.');
+                const base = em.split('@')[0].replace(/[._-]+/g, ' ');
+                const n = base.replace(/\b\w/g, (c) => c.toUpperCase());
+                window.Store.set('accName', n);
+                window.Store.set('accEmail', em.toLowerCase());
+                window.UI.toast(`Signed in as ${em}`);
+                ctx.refresh();
+              });
+            } else {
+              const rowBtn = (label, page) => `<button class="s-row tappable" data-go="${page}"><span class="s-label">${label}</span><span class="s-chevron">${ICONS.chevron}</span></button>`;
+              el.innerHTML = `
+                <div class="s-group" style="margin-top:4px">
+                  <div class="s-profile" style="cursor:default">
+                    <div class="s-avatar">${esc((name || email)[0].toUpperCase())}</div>
+                    <div class="s-profile-info">
+                      <div class="s-profile-name">${esc(name || email)}</div>
+                      <div class="s-profile-sub">${esc(email)}</div>
+                    </div>
                   </div>
                 </div>
-              </div>`;
+                <div class="s-group">
+                  ${rowBtn('Personal Information', 'accInfo')}
+                  ${rowBtn('Sign-In & Security', 'accSecurity')}
+                  <div class="s-row"><span class="s-label">Payment & Shipping</span><span class="s-value">None</span></div>
+                  ${rowBtn('iCloud', 'accIcloud')}
+                  <div class="s-row"><span class="s-label">Family Sharing</span><span class="s-value">Not Set Up</span></div>
+                  ${rowBtn('Find My', 'accFindMy')}
+                </div>
+                <div class="s-group">
+                  <button class="s-row tappable center red" id="accSignOut"><span class="s-label">Sign Out</span></button>
+                </div>
+                <div class="s-group">
+                  <div class="s-gfooter" style="padding:10px 16px 14px">Your Apple Account is used for iCloud, Find My and device backups on this iPhone.</div>
+                </div>`;
+              el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => ctx.push(b.dataset.go)));
+              el.querySelector('#accSignOut').addEventListener('click', () => {
+                window.UI.alert({
+                  title: 'Sign Out?',
+                  msg: 'Your account data will be removed from this iPhone (simulated).',
+                  buttons: [
+                    { label: 'Cancel' },
+                    { label: 'Sign Out', danger: true, onClick: () => {
+                      window.Store.set('accName', '');
+                      window.Store.set('accEmail', '');
+                      window.UI.toast('Signed out');
+                      ctx.refresh();
+                    } },
+                  ],
+                });
+              });
+            }
           },
         }],
       },
-      {
-        rows: [
-          link('Personal Information', 'accInfo'),
-          link('Sign-In & Security', 'accSecurity'),
-          val('Payment & Shipping', 'None'),
-          link('iCloud', 'accIcloud'),
-          val('Family Sharing', 'Not Set Up'),
-          link('Find My', 'accFindMy'),
-        ],
-      },
-      { rows: [note('Your Apple Account is used for iCloud, Find My and device backups on this iPhone.')] },
     ],
   };
   pages.accInfo = stub('Personal Information', [
-    val('Name', 'iPhone User'), val('Date of Birth', 'Not Set'), val('Email', 'user@icloud.com'),
+    val('Name', '', { live: () => window.Store.get('accName') || 'Not set' }),
+    val('Date of Birth', 'Not Set'),
+    val('Email', '', { live: () => window.Store.get('accEmail') || 'Not set' }),
     val('Phone Number', '+48 •• ••• 42'),
   ]);
   pages.accSecurity = stub('Sign-In & Security', [
@@ -843,9 +912,15 @@
       {
         rows: [{
           type: 'custom', render(el, app) {
+            const email = window.Store.get('accEmail');
+            const name = window.Store.get('accName');
+            const signed = !!email;
             el.innerHTML = `<div class="s-group"><div class="s-profile" id="acctRow">
-              <div class="s-avatar">A</div>
-              <div class="s-profile-info"><div class="s-profile-name">Apple Account</div><div class="s-profile-sub">iCloud+, Find My, Family Sharing</div></div>
+              <div class="s-avatar ${signed ? '' : 'ghost'}">${signed ? esc((name || email)[0].toUpperCase()) : '👤'}</div>
+              <div class="s-profile-info">
+                <div class="s-profile-name">${signed ? esc(name || email) : 'Sign in to your iPhone'}</div>
+                <div class="s-profile-sub">${signed ? esc(email) : 'No account pre-made — create your own, free & local'}</div>
+              </div>
               <span class="s-chevron">${ICONS.chevron}</span>
             </div></div>`;
             el.querySelector('#acctRow').addEventListener('click', () => app.push('appleAccount'));

@@ -87,6 +87,29 @@ check('root has many rows (>= 20): ' + rootRows.length, rootRows.length >= 20);
 check('App Store row present', $$('.s-page[data-page="root"] .s-label').some((e) => /app store/i.test(e.textContent)));
 check('profile row present', !!$('#acctRow'));
 
+console.log('· create your own Apple Account (no pre-made account)');
+check('signed out by default', /Sign in to your iPhone/.test($('#acctRow')?.textContent || ''));
+$('#acctRow').click();
+await sleep(420);
+check('account screen offers Create Account + Sign In', !!$('#accCreate') && !!$('#accSignIn'));
+check('create form has name/email/password', !!$('#accNameI') && !!$('#accEmailI') && !!$('#accPassI'));
+$('#accNameI').value = 'Jan Kowalski';
+$('#accEmailI').value = 'jan@example.com';
+$('#accPassI').value = 'secret123';
+$('#accCreate').click();
+await sleep(320);
+check('account stored locally', window.Store.get('accEmail') === 'jan@example.com' && window.Store.get('accName') === 'Jan Kowalski');
+check('root row shows the new account', /Jan Kowalski/.test($('#acctRow')?.textContent || ''));
+check('signed-in profile with Sign Out', !!$('#accSignOut'));
+$('#accSignOut').click();
+await sleep(260);
+$$('.alert-btns button').find((b) => /Sign Out/.test(b.textContent))?.click();
+await sleep(450);
+check('signed out again', !window.Store.get('accEmail') && /Sign in to your iPhone/.test($('#acctRow')?.textContent || ''));
+$('.s-page:last-child .s-back')?.click();
+await sleep(420);
+check('back to Settings root after account flow', $('.s-page:last-child')?.dataset.page === 'root');
+
 // Wi-Fi page
 const wifiRow = $$('.s-page[data-page="root"] .s-row').find((r) => r.textContent.includes('Wi-Fi'));
 check('Wi-Fi row found', !!wifiRow);
@@ -235,15 +258,98 @@ await sleep(350);
 
 $('[data-app="weather"]').click();
 await sleep(300);
-check('weather preview screen', !!$('.mini-app') && /Weather/.test($('.mini-app h2')?.textContent || ''));
-$('.mini-app .ma-home')?.click();
-await sleep(350);
-check('preview returns to Start Screen', $('#screen').dataset.state === 'home' && !$('.mini-app'));
+check('weather app opens (real, not placeholder)', !!$('.wx-hero') && !!$('.wx-temp'));
+const cityBtn = $$('.ms-addbtn').find((b) => /Change City/.test(b.textContent));
+cityBtn?.click();
+await sleep(180);
+$$('.sheet-opt').find((o) => /Tokyo/.test(o.textContent))?.click();
+await sleep(320);
+check('weather city switched to Tokyo', /Tokyo/.test($('.wx-city')?.textContent || ''));
+$('#homeIndicator').click();
+await sleep(380);
+check('back to Start Screen from weather', $('#screen').dataset.state === 'home');
 
 $$('#pageDots .dot')[1].click();
 check('dot navigates to page 2', $('#homeTrack').style.transform.includes('-50%') && $$('#pageDots .dot')[1].classList.contains('active'));
 $$('#pageDots .dot')[0].click();
 check('dot navigates back to page 1', !$('#homeTrack').style.transform.includes('-50%') && $$('#pageDots .dot')[0].classList.contains('active'));
+
+console.log('· every app opens (27 mini apps)');
+const MINI_IDS = ['calendar', 'notes', 'reminders', 'clock', 'weather', 'stocks', 'files', 'shortcuts', 'tips', 'translate',
+  'photos', 'camera', 'music', 'podcasts', 'tv', 'voicememos', 'books', 'news', 'maps',
+  'phone', 'messages', 'mail', 'facetime', 'health', 'fitness', 'wallet', 'home'];
+const openedOk = [];
+for (const id of MINI_IDS) {
+  $(`[data-app="${id}"]`)?.click();
+  await sleep(150);
+  if ($('.mini-screen')) openedOk.push(id);
+  else { failures++; console.error(`  ✗ app did not open: ${id}`); }
+  $('#homeIndicator').click();
+  await sleep(290);
+}
+check(`all ${MINI_IDS.length} mini apps open (${openedOk.length})`, openedOk.length === MINI_IDS.length);
+
+console.log('· app interactions');
+// Notes: create + autosave
+$('[data-app="notes"]').click();
+await sleep(220);
+$('#noteNew')?.click();
+await sleep(220);
+check('notes: new note editor opens', !!$('.note-edit'));
+const noteBody = $('#nBody');
+if (noteBody) {
+  noteBody.value = 'smoke test body';
+  noteBody.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await sleep(650);
+}
+$('#homeIndicator').click();
+await sleep(320);
+
+// Phone: keypad
+$('[data-app="phone"]').click();
+await sleep(220);
+['1', '2', '3'].forEach((k) => $(`.ph-key[data-k="${k}"]`)?.click());
+check('phone keypad dials 123', ($('.ph-display')?.textContent || '').includes('123'));
+$('#homeIndicator').click();
+await sleep(320);
+
+// Messages: send + auto-reply
+$('[data-app="messages"]').click();
+await sleep(220);
+$('.msg-row')?.click();
+await sleep(260);
+$('#chatIn').value = 'Hello from smoke test';
+$('#chatSend')?.click();
+await sleep(220);
+check('message sent', /Hello from smoke test/.test($('#chatList')?.textContent || ''));
+await sleep(2400);
+check('auto-reply received', ($('#chatList')?.children.length || 0) >= 5);
+$('#homeIndicator').click();
+await sleep(320);
+
+// Clock: stopwatch runs
+$('[data-app="clock"]').click();
+await sleep(220);
+$$('[data-tab]').find((b) => b.dataset.tab === 'sw')?.click();
+await sleep(200);
+check('stopwatch tab shows display', !!$('#swDisp'));
+$('#swToggle')?.click();
+await sleep(1250);
+check('stopwatch ticking', $('#swDisp')?.textContent !== '00:00.00');
+$('#swToggle')?.click();
+await sleep(80);
+check('stopwatch paused (holds value)', $('#swDisp')?.textContent !== '00:00.00');
+$('#homeIndicator').click();
+await sleep(320);
+
+// Mail: inbox
+$('[data-app="mail"]').click();
+await sleep(220);
+$$('[data-mb]').find((b) => b.dataset.mb === 'inbox')?.click();
+await sleep(240);
+check('mail inbox lists messages', $$('[data-mail]').length >= 4);
+$('#homeIndicator').click();
+await sleep(320);
 
 console.log('· lock & power menu');
 $('#homeIndicator').click();

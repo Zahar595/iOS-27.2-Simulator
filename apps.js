@@ -219,3 +219,98 @@
   window.AppStoreApp = AppStoreApp;
   window.CalculatorApp = CalculatorApp;
 })();
+
+/* ================= shared toolkit for all mini apps ================= */
+(function () {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const MINI = (window.MINI = window.MINI || {});
+  const st = (k, def) => {
+    try {
+      const v = window.Store ? window.Store.get(k) : '';
+      return v === '' || v === undefined || v === null ? def : v;
+    } catch (e) { return def; }
+  };
+  const set = (k, v) => window.Store.set(k, v);
+  const el = (html) => {
+    const t = document.createElement('template');
+    t.innerHTML = String(html).trim();
+    return t.content.firstElementChild;
+  };
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtDur = (s) => {
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h ? `${h}:${pad2(m)}:${pad2(sec)}` : `${m}:${pad2(sec)}`;
+  };
+  const rng = (seed) => {
+    let s = (seed >>> 0) || 1;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  };
+  const seedFrom = (str) => {
+    let h = 2166136261;
+    for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  };
+  const toast = (m) => window.UI.toast(m);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  /* standard screen shell; returns root element with .ms-body inside */
+  function shell({ title, dark = false, right = '', sub = '' }) {
+    return el(`
+      <div class="mini-screen${dark ? ' ms-dark' : ''}">
+        <div class="ms-nav">
+          <button class="ms-back" aria-label="Back">‹ <span>Back</span></button>
+          <span class="ms-nav-title">${esc(title)}</span>
+          <span class="ms-nav-right">${right}</span>
+        </div>
+        <div class="ms-scroll">
+          <div class="ms-h1">${esc(title)}</div>
+          ${sub ? `<div class="ms-sub">${esc(sub)}</div>` : ''}
+          <div class="ms-body"></div>
+        </div>
+      </div>`);
+  }
+
+  /* tiny view stack inside a screen: views = { name: { title?, html(arg), wire?(body, arg, nav) } } */
+  function nav(screen, views, initial) {
+    const scroll = screen.querySelector('.ms-scroll');
+    const backBtn = screen.querySelector('.ms-back');
+    const navTitle = screen.querySelector('.ms-nav-title');
+    const baseTitle = navTitle.textContent;
+    let stack = [[initial, undefined]];
+
+    function render() {
+      const [name, arg] = stack[stack.length - 1];
+      const v = views[name] || views[Object.keys(views)[0]];
+      scroll.innerHTML = `<div class="ms-h1">${esc(v.title || name)}</div>${v.html(arg)}`;
+      scroll.scrollTop = 0;
+      navTitle.textContent = stack.length > 1 ? (v.title || name) : baseTitle;
+      backBtn.style.visibility = stack.length > 1 ? 'visible' : 'hidden';
+      if (v.wire) v.wire(scroll, arg, api);
+    }
+    const api = {
+      go(name, arg) { stack.push([name, arg]); render(); },
+      back() { if (stack.length > 1) { stack.pop(); render(); } },
+      top() { return stack[stack.length - 1][0]; },
+      refresh() { render(); },
+      reset(name) { stack = [[name || initial, undefined]]; render(); },
+    };
+    backBtn.onclick = () => api.back();
+    render();
+    return api;
+  }
+
+  /* list-row helper */
+  const row = (html, cls = '') => `<div class="ms-row ${cls}">${html}</div>`;
+  const chipBtn = (label, cls = '') => `<button class="ms-chip ${cls}">${esc(label)}</button>`;
+
+  /* run a fake async op with button state */
+  function busy(btn, ms, done) {
+    const t = btn.textContent;
+    btn.disabled = true;
+    btn.classList.add('busy');
+    setTimeout(() => { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = t; if (done) done(); }, ms);
+  }
+
+  window.MA = { esc, st, set, el, pad2, fmtDur, rng, seedFrom, toast, uid, shell, nav, row, chipBtn, busy, MINI };
+})();
