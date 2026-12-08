@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Free iOS 27.2 Simulator — a browser-based iPhone 18 simulator with boot screen, iOS 27.2 update download, full App Store, 31 apps, Safari, Calculator and full Settings. No ads, no account, works on any device.">
+  <title>iOS 27.2 Simulator — Free iPhone 18 Simulator (Browser)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 170'%3E%3Crect width='170' height='170' rx='38' fill='%23000'/%3E%3Cpath fill='%23fff' d='M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.2-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.93.21-9.84-1.96-14.75-6.52-3.13-2.73-7.04-7.41-11.73-14.04-5.03-7.08-9.17-15.29-12.41-24.65-3.47-10.11-5.21-19.9-5.21-29.38 0-10.86 2.35-20.22 7.04-28.07 3.69-6.3 8.61-11.27 14.76-14.92s12.79-5.51 19.95-5.63c3.91 0 9.05 1.21 15.43 3.59 6.36 2.39 10.45 3.6 12.24 3.6 1.34 0 5.88-1.42 13.57-4.24 7.27-2.62 13.41-3.7 18.44-3.27 13.63 1.1 23.87 6.47 30.68 16.15-12.19 7.39-18.22 17.73-18.1 31 .11 10.34 3.86 18.94 11.23 25.77 3.34 3.17 7.07 5.62 11.22 7.36-.9 2.61-1.85 5.11-2.86 7.51zM119.11 7.24c0 8.1-2.96 15.67-8.86 22.67-7.12 8.32-15.73 13.13-25.07 12.37a25.2 25.2 0 0 1-.19-3.07c0-7.78 3.39-16.1 9.4-22.91 3-3.45 6.82-6.31 11.45-8.6 4.62-2.25 8.99-3.5 13.1-3.71.12 1.08.17 2.17.17 3.24z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>iOS 27.2 Simulator</h1>
+    <p class="tagline">Free iPhone&nbsp;18 simulator in your browser — boot screen, iOS&nbsp;27.2 update, glass dock with 31 apps &amp; App&nbsp;Store, Safari, Calculator &amp; full Settings. No ads, no account.</p>
+  </header>
+
+  <main class="stage" id="stage">
+    <button class="fs-exit" id="fsExit" aria-label="Exit fullscreen">✕ Exit fullscreen</button>
+    <div class="device-wrap" id="deviceWrap">
+      <div class="device" id="device">
+        <!-- physical buttons -->
+        <span class="phys-btn mute" aria-hidden="true"></span>
+        <span class="phys-btn vol-up" aria-hidden="true"></span>
+        <span class="phys-btn vol-down" aria-hidden="true"></span>
+        <button class="phys-btn power" id="powerBtn" aria-label="Side button" title="Side button"></button>
+
+        <div class="screen" id="screen" data-chrome="light">
+          <!-- status bar -->
+          <div class="status-bar" id="statusBar" aria-hidden="true">
+            <span class="sb-time" id="sbTime">9:41</span>
+            <span class="sb-right" id="sbRight"></span>
+          </div>
+          <!-- dynamic island -->
+          <div class="dynamic-island" aria-hidden="true"><span class="di-lens"></span></div>
+
+          <!-- 1) BOOT -->
+          <div class="layer boot-layer" id="bootLayer">
+            <div class="apple-logo" id="bootLogo"></div>
+            <div class="boot-bar"><div class="boot-bar-fill" id="bootFill"></div></div>
+          </div>
+
+          <!-- 2) UPDATE DOWNLOAD -->
+          <div class="layer update-layer" id="updateLayer" hidden>
+            <div class="apple-logo small"></div>
+            <div class="upd-title" id="updTitle">Downloading iPhone 27.2</div>
+            <div class="boot-bar wide"><div class="boot-bar-fill" id="updFill"></div><div class="boot-bar-stripes" id="updStripes" hidden></div></div>
+            <div class="upd-status" id="updStatus">0% — 0 GB of 4.81 GB</div>
+            <div class="upd-eta" id="updEta">Estimating…</div>
+            <button class="upd-skip" id="updSkip">Tap anywhere to skip</button>
+          </div>
+
+          <!-- 3) START SCREEN (home) -->
+          <div class="layer home-layer" id="homeLayer" hidden>
+            <div class="wallpaper" id="wallpaper"></div>
+            <div class="home-pages" id="homePages">
+              <div class="home-track" id="homeTrack">
+                <div class="home-page" id="page0">
+                  <div class="clock-widget">
+                    <div class="cw-date" id="cwDate">Monday, December 8</div>
+                    <div class="cw-time" id="cwTime">9:41</div>
+                    <div class="cw-sub">Free iOS 27.2 Simulator</div>
+                  </div>
+                  <div class="home-grid" id="homeGrid"></div>
+                </div>
+                <div class="home-page" id="page1">
+                  <div class="home-grid page2-grid" id="homeGrid2"></div>
+                </div>
+              </div>
+            </div>
+            <div class="page-dots" id="pageDots"><span class="dot active"></span><span class="dot"></span></div>
+            <div class="dock glass-dock" id="dock"></div>
+          </div>
+
+          <!-- 4) APP CONTAINER -->
+          <div class="layer app-layer" id="appLayer" hidden></div>
+
+          <!-- home indicator (tap = go home) -->
+          <div class="home-indicator" id="homeIndicator" role="button" aria-label="Go to Start Screen"></div>
+
+          <!-- brightness dimmer + night-shift warm tint -->
+          <div class="warm-layer" id="warmLayer" aria-hidden="true"></div>
+          <div class="dimmer" id="dimmer" aria-hidden="true"></div>
+
+          <!-- power off / off state -->
+          <div class="power-layer" id="powerLayer" hidden>
+            <div class="s2p" id="s2p">
+              <div class="s2p-text">slide to power off</div>
+              <div class="s2p-knob" id="s2pKnob"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 5l7 7-7 7M20 12H5" fill="none" stroke="#333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+            <button class="s2p-cancel" id="s2pCancel">Cancel</button>
+          </div>
+          <div class="screen-off" id="screenOff" hidden>
+            <div class="off-hint">Press the side button to turn on</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-controls">
+      <div class="ctl-row">
+        <button class="ctl-btn" id="replayBtn">↻ Replay boot &amp; update</button>
+        <button class="ctl-btn" id="fsBtn" aria-label="Enter fullscreen">⛶ Fullscreen</button>
+      </div>
+      <span class="ctl-hint">Side button: tap = lock · hold = power menu · Home bar = Start Screen · F = fullscreen</span>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>Free · No ads · No sign-up.</strong> Includes the boot screen, the <em>Downloading iPhone 27.2</em> update screen, a two-page Start Screen with 31 fully-interactive apps (incl. a real <strong>App&nbsp;Store</strong>), a glass dock, <strong>Safari</strong> and <strong>Settings</strong> (complete iPhone&nbsp;18 / iOS&nbsp;27.2 settings).</p>
+    <p class="disclaimer">Unofficial fan-made simulator for education and demo purposes. Not affiliated with, endorsed by, or connected to Apple&nbsp;Inc. iPhone and iOS are trademarks of Apple&nbsp;Inc.</p>
+  </footer>
+
+  <noscript><p style="color:#fff;text-align:center">This simulator requires JavaScript.</p></noscript>
+
+<script src="icons.js"></script>
+<script src="settings.js"></script>
+<script src="safari.js"></script>
+<script src="apps.js"></script>
+<script src="apps-life.js"></script>
+<script src="apps-media.js"></script>
+<script src="apps-people.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
