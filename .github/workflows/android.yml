@@ -1,0 +1,74 @@
+name: Android Release 0.0.1
+on:
+  push:
+    branches: [arena/d4d4bbd2-ios-27.2-simulator]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate demo keystore if missing
+        run: |
+          if [ ! -f android/demo.keystore ]; then
+            keytool -genkeypair -keystore android/demo.keystore -alias ios272 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass ios272demo -keypass ios272demo \
+              -dname "CN=iOS 27.2 Simulator, OU=Demo, O=Demo, C=PL"
+          fi
+
+      - name: Prepare Gradle wrapper (pinned 8.9)
+        run: |
+          mkdir -p /tmp/gw
+          cd /tmp/gw
+          gradle wrapper --gradle-version 8.9 --distribution-type bin --no-daemon
+          cp -r /tmp/gw/gradle /tmp/gw/gradlew /tmp/gw/gradlew.bat "$GITHUB_WORKSPACE/android/"
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee build-log.txt; exit ${PIPESTATUS[0]}
+
+      - name: Publish APK + GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p android/releases
+          cp android/app/build/outputs/apk/release/app-release.apk android/releases/ios-27.2-simulator-0.0.1.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/releases android/demo.keystore android/build-log.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "build: Android 0.0.1 APK [skip ci]"
+            git push
+          fi
+          if gh release view v0.0.1 >/dev/null 2>&1; then
+            gh release upload v0.0.1 android/releases/ios-27.2-simulator-0.0.1.apk --clobber
+          else
+            gh release create v0.0.1 android/releases/ios-27.2-simulator-0.0.1.apk \
+              --title "v0.0.1 — first Android APK (Kotlin)" \
+              --notes "First public Android release of the iOS 27.2 Simulator.\n\n- Kotlin WebView shell (applicationId sim.ios272.simulator, versionName 0.0.1, minSdk 21)\n- Loads the full simulator: boot screen, iOS 27.2 update, glass dock with 31 working apps, Safari, Settings and your own Apple Account\n- Install: download the APK, allow installs from unknown sources, open it\n- Source: the v0.0.1 tag / repository zip"
+          fi
+
+      - name: Commit build log on failure
+        if: failure()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/build-log.txt 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: Android build log [skip ci]"
+            git push
+          fi

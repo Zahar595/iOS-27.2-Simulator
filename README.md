@@ -6,6 +6,17 @@ Open the site, watch the Apple boot screen, the **Downloading iPhone 27.2** upda
 
 > Unofficial fan-made simulator for education and demo purposes. Not affiliated with, endorsed by, or connected to Apple Inc. iPhone and iOS are trademarks of Apple Inc.
 
+## Download
+
+- **Android app (Kotlin, APK 0.0.1):** grab `ios-27.2-simulator-0.0.1.apk` from the
+  [**v0.0.1 release**](https://github.com/Zahar595/iOS-27.2-Simulator/releases/tag/v0.0.1) —
+  download it on your phone, allow *install from unknown sources*, open it. Full-screen WebView shell
+  around this same simulator (minSdk 21 / Android 5.0+). The APK is also committed at
+  [`android/releases/ios-27-2-simulator-0.0.1.apk`](android/releases/ios-27.2-simulator-0.0.1.apk).
+- **Whole project:** press **Code → Download ZIP** on this repository, or grab the source zip from
+  the [release page](https://github.com/Zahar595/iOS-27.2-Simulator/releases/tag/v0.0.1).
+- **Web app (no install):** https://ios-27-2-simulator.vercel.app
+
 ## Features
 
 - **Boot screen** — Apple logo with progress bar
