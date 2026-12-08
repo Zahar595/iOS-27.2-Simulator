@@ -1,0 +1,28 @@
+name: CI Probe
+on:
+  push:
+    branches: [arena/d4d4bbd2-ios-27.2-simulator]
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect environment
+        run: |
+          {
+            echo "=== date ==="; date
+            echo "=== java ==="; java -version 2>&1 || true
+            echo "=== gradle ==="; gradle -v 2>&1 | head -6 || true
+            echo "=== android sdk ==="; ls /usr/local/lib/android/sdk 2>/dev/null || true
+            echo "=== platforms ==="; ls /usr/local/lib/android/sdk/platforms 2>/dev/null || true
+            echo "=== build-tools ==="; ls /usr/local/lib/android/sdk/build-tools 2>/dev/null || true
+          } > probe-output.txt
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe-output.txt
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "chore: probe output [skip ci]"; git push; fi
