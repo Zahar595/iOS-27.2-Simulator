@@ -53,12 +53,12 @@ jobs:
             git push
           fi
           if gh release view v0.0.1 >/dev/null 2>&1; then
-            gh release upload v0.0.1 android/releases/ios-27.2-simulator-0.0.1.apk --clobber
-          else
-            gh release create v0.0.1 android/releases/ios-27.2-simulator-0.0.1.apk \
-              --title "v0.0.1 — first Android APK (Kotlin)" \
-              --notes "First public Android release of the iOS 27.2 Simulator.\n\n- Kotlin WebView shell (applicationId sim.ios272.simulator, versionName 0.0.1, minSdk 21)\n- Loads the full simulator: boot screen, iOS 27.2 update, glass dock with 31 working apps, Safari, Settings and your own Apple Account\n- Install: download the APK, allow installs from unknown sources, open it\n- Source: the v0.0.1 tag / repository zip"
+            gh release delete v0.0.1 --yes --cleanup-tag
           fi
+          gh release create v0.0.1 android/releases/ios-27.2-simulator-0.0.1.apk \
+            --target "$GITHUB_SHA" \
+            --title "v0.0.1 — first Android APK (Kotlin)" \
+            --notes "First public Android release of the iOS 27.2 Simulator.\n\n- Kotlin WebView shell (applicationId sim.ios272.simulator, versionName 0.0.1, minSdk 21)\n- Loads the full simulator: boot screen, iOS 27.2 update, glass dock with 31 working apps, Safari, Settings and your own Apple Account\n- Install: download the APK, allow installs from unknown sources, open it\n- Source: the v0.0.1 tag / repository zip"
 
       - name: Commit build log on failure
         if: failure()
