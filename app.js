@@ -29,6 +29,7 @@
     focusStatus: true, screentime: false, stShare: false, downtime: false,
     /* general */
     bgRefresh: 'Wi-Fi & Cellular', h24: false, setTime: true,
+    autoUpdates: true, autoDownloads: true, inAppPurch: true, offloadApps: false,
     autoCap: true, autoCorr: true, smartPunct: true, checkSpell: true, dictation: true,
     region: 'Poland', calendar: 'Gregorian', tempUnit: 'Celsius',
     airdrop: 'Contacts Only', handoff: true, continuity: true, continuityBlur: true,
@@ -237,6 +238,7 @@
     const dark = !!store.dark;
     let chrome;
     if (!appOpen) chrome = 'light'; // home wallpaper → white glyphs
+    else if (DARK_APPS.has(currentApp)) chrome = 'light'; // dark app UI → white glyphs
     else chrome = dark ? 'light' : 'dark'; // light theme app → dark glyphs
     screen.dataset.chrome = chrome;
   }
@@ -246,8 +248,98 @@
   let currentApp = null;
 
   document.querySelectorAll('.apple-logo').forEach((el) => { el.innerHTML = APPLE_LOGO; });
-  $('#iconSafari').querySelector('.app-glyph').innerHTML = APP_GLYPHS.safari;
-  $('#iconSettings').querySelector('.app-glyph').innerHTML = APP_GLYPHS.settings;
+
+  /* ---- Home Screen: two swipeable pages of apps + glass dock ---- */
+  const CATALOG = [
+    { id: 'safari', label: 'Safari', page: 0 },
+    { id: 'settings', label: 'Settings', page: 0 },
+    { id: 'appstore', label: 'App Store', page: 0 },
+    { id: 'calendar', label: 'Calendar', page: 0 },
+    { id: 'photos', label: 'Photos', page: 0 },
+    { id: 'camera', label: 'Camera', page: 0 },
+    { id: 'facetime', label: 'FaceTime', page: 0 },
+    { id: 'clock', label: 'Clock', page: 0 },
+    { id: 'weather', label: 'Weather', page: 1 },
+    { id: 'notes', label: 'Notes', page: 1 },
+    { id: 'reminders', label: 'Reminders', page: 1 },
+    { id: 'news', label: 'News', page: 1 },
+    { id: 'books', label: 'Books', page: 1 },
+    { id: 'mail', label: 'Mail', page: 1 },
+    { id: 'stocks', label: 'Stocks', page: 1 },
+    { id: 'maps', label: 'Maps', page: 1 },
+    { id: 'podcasts', label: 'Podcasts', page: 1 },
+    { id: 'tv', label: 'TV', page: 1 },
+    { id: 'health', label: 'Health', page: 1 },
+    { id: 'wallet', label: 'Wallet', page: 1 },
+    { id: 'home', label: 'Home', page: 1 },
+    { id: 'shortcuts', label: 'Shortcuts', page: 1 },
+    { id: 'files', label: 'Files', page: 1 },
+    { id: 'translate', label: 'Translate', page: 1 },
+    { id: 'voicememos', label: 'Voice Memos', page: 1 },
+    { id: 'fitness', label: 'Fitness', page: 1 },
+    { id: 'tips', label: 'Tips', page: 1 },
+    { id: 'phone', label: 'Phone', dock: true },
+    { id: 'messages', label: 'Messages', dock: true },
+    { id: 'music', label: 'Music', dock: true },
+    { id: 'calculator', label: 'Calculator', dock: true },
+  ];
+
+  function appIconEl(a) {
+    const b = document.createElement('button');
+    b.className = 'app-icon';
+    b.dataset.app = a.id;
+    b.id = 'icon' + a.id.charAt(0).toUpperCase() + a.id.slice(1);
+    b.setAttribute('aria-label', a.label);
+    b.innerHTML = `<span class="app-glyph" aria-hidden="true">${window.APP_ICONS[a.id] || ''}</span><span class="app-label">${esc(a.label)}</span>`;
+    return b;
+  }
+
+  function renderHomeScreens() {
+    const g0 = $('#homeGrid');
+    const g1 = $('#homeGrid2');
+    const dk = $('#dock');
+    if (!g0 || !g1 || !dk) return;
+    g0.innerHTML = '';
+    g1.innerHTML = '';
+    dk.innerHTML = '';
+    CATALOG.forEach((a) => {
+      const el = appIconEl(a);
+      if (a.dock) dk.appendChild(el);
+      else if (a.page === 0) g0.appendChild(el);
+      else g1.appendChild(el);
+    });
+  }
+  renderHomeScreens();
+
+  /* ---- page dots + swipe between pages ---- */
+  const homePages = $('#homePages');
+  const homeTrack = $('#homeTrack');
+  const pageDots = [...document.querySelectorAll('#pageDots .dot')];
+  let pageIdx = 0;
+
+  function gotoPage(i) {
+    pageIdx = Math.max(0, Math.min(1, i));
+    if (homeTrack) homeTrack.style.transform = `translateX(${-pageIdx * 50}%)`;
+    pageDots.forEach((d, j) => d.classList.toggle('active', j === pageIdx));
+  }
+
+  pageDots.forEach((d, j) => d.addEventListener('click', () => gotoPage(j)));
+
+  let swX = 0, swY = 0, swiped = false;
+  if (homePages) {
+    homePages.addEventListener('pointerdown', (e) => { swX = e.clientX; swY = e.clientY; swiped = false; });
+    homePages.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - swX, dy = e.clientY - swY;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        swiped = true;
+        gotoPage(pageIdx + (dx < 0 ? 1 : -1));
+        setTimeout(() => { swiped = false; }, 320);
+      }
+    });
+    homePages.addEventListener('click', (e) => {
+      if (swiped) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  }
 
   function barAnim(el, dur, done) {
     const token = seq;
@@ -355,23 +447,38 @@
     updateChrome();
     renderStatus();
     renderClock();
+    gotoPage(0);
   }
 
   updateLayer.addEventListener('click', skipUpdate);
   bootLayer.addEventListener('click', () => { if (!bootLayer.hidden) skipUpdate(); });
 
   /* ================= APPS ================= */
+  const IMPL = {
+    settings: window.SettingsApp,
+    safari: window.SafariApp,
+    appstore: window.AppStoreApp,
+    calculator: window.CalculatorApp,
+  };
+  /* apps with a dark full-screen background → keep status-bar glyphs white */
+  const DARK_APPS = new Set(['calculator']);
+
+  function unmountApp(name) {
+    const impl = IMPL[name];
+    if (impl && impl.unmount) impl.unmount();
+  }
+
   function openApp(name) {
-    if (currentApp === name || screenOff.hidden === false) return;
+    if (!name || currentApp === name || screenOff.hidden === false) return;
     currentApp = name;
     appLayer.hidden = false;
     appLayer.classList.remove('off');
-    if (name === 'settings') {
-      appLayer.innerHTML = '';
-      SettingsApp.mount(appLayer);
-    } else if (name === 'safari') {
-      appLayer.innerHTML = '';
-      SafariApp.mount(appLayer);
+    appLayer.innerHTML = '';
+    const impl = IMPL[name];
+    if (impl) impl.mount(appLayer);
+    else {
+      const meta = CATALOG.find((a) => a.id === name) || { id: name, label: name };
+      window.AppPlaceholder.mount(appLayer, meta);
     }
     requestAnimationFrame(() => appLayer.classList.add('on'));
     setState('app');
@@ -380,8 +487,7 @@
 
   function closeAppNow() {
     if (!currentApp) return;
-    if (currentApp === 'settings') SettingsApp.unmount();
-    if (currentApp === 'safari') SafariApp.unmount();
+    unmountApp(currentApp);
     currentApp = null;
     appLayer.classList.remove('on');
     appLayer.hidden = true;
@@ -392,8 +498,7 @@
 
   function closeAppAnimated() {
     if (!currentApp) return;
-    if (currentApp === 'settings') SettingsApp.unmount();
-    if (currentApp === 'safari') SafariApp.unmount();
+    unmountApp(currentApp);
     currentApp = null;
     appLayer.classList.remove('on');
     appLayer.classList.add('off');

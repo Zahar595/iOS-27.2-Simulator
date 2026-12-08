@@ -519,7 +519,7 @@
       { rows: [tog('Show in Search', 'homeSearch'), tog('Notification Badges', 'notifBadges')] },
       { rows: [val('Home Screen Pages', '1'), val('App Library', 'Shown')] },
       { rows: [act('Reset Home Screen Layout', 'resetLayout', { center: true, blue: true })] },
-      { rows: [note('This simulator intentionally ships without the App Store — only Safari and Settings are installed.')] },
+      { rows: [note('All 31 apps live on the two-page Start Screen behind the glass dock — swipe left or right to browse them.')] },
     ],
   };
 
@@ -886,12 +886,23 @@
       },
       {
         rows: [
+          link('App Store', 'appStoreSettings', { icon: 'download', color: C.blue }),
           link('Safari', 'safariSettings', { icon: 'safari', color: C.blue }),
         ],
       },
       {
-        rows: [note('iOS 27.2 (24C100) · iPhone 18 Pro · This free simulator intentionally excludes the App Store.')],
+        rows: [note('iOS 27.2 (24C100) · iPhone 18 Pro · Free simulator with the App Store and 31 apps included.')],
       },
+    ],
+  };
+
+  /* --- App Store --- */
+  pages.appStoreSettings = {
+    title: 'App Store',
+    groups: [
+      { rows: [tog('Automatic Downloads', 'autoDownloads'), tog('App Updates', 'autoUpdates')] },
+      { rows: [tog('In-App Purchases', 'inAppPurch'), tog('Offload Unused Apps', 'offloadApps')] },
+      { rows: [note('Open the App Store icon on the Start Screen to browse and install apps — all downloads are simulated.')] },
     ],
   };
 

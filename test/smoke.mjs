@@ -67,7 +67,15 @@ check('clock widget filled', $('#cwTime').textContent.length > 0);
 check('status bar has battery', $('#sbRight').innerHTML.includes('sb-batt'));
 check('Safari glyph rendered', $('#iconSafari .app-glyph').innerHTML.includes('svg'));
 check('Settings glyph rendered', $('#iconSettings .app-glyph').innerHTML.includes('svg'));
-check('exactly 2 app icons (no App Store)', $$('.app-icon').length === 2);
+check('31 app icons on Home Screen', $$('.app-icon').length === 31);
+check('App Store icon present', !!$('[data-app="appstore"]'));
+check('page 1 has 8 icons', $('#homeGrid').children.length === 8);
+check('page 2 has 19 icons', $('#homeGrid2').children.length === 19);
+check('two home pages', $$('.home-page').length === 2);
+check('two page dots', $$('#pageDots .dot').length === 2);
+check('dock has 4 icons', $$('#dock .app-icon').length === 4);
+check('dock uses real glass class', $('#dock').classList.contains('glass-dock'));
+check('calculator in dock', !!$('#dock [data-app="calculator"]'));
 
 console.log('· Settings navigation');
 $('#iconSettings').click();
@@ -76,7 +84,7 @@ check('settings mounted', !!$('.settings-app'));
 check('root page present', !!$('.s-page[data-page="root"]'));
 const rootRows = $$('.s-page[data-page="root"] .s-row');
 check('root has many rows (>= 20): ' + rootRows.length, rootRows.length >= 20);
-check('no App Store row', !$$('.s-page[data-page="root"] .s-label').some((e) => /app store/i.test(e.textContent)));
+check('App Store row present', $$('.s-page[data-page="root"] .s-label').some((e) => /app store/i.test(e.textContent)));
 check('profile row present', !!$('#acctRow'));
 
 // Wi-Fi page
@@ -192,6 +200,50 @@ check('tabs view open', $('#sfTabsView').classList.contains('on'));
 $('#sfTabsDone').click();
 await sleep(80);
 check('tabs view closed', !$('#sfTabsView').classList.contains('on'));
+
+console.log('· App Store, Calculator & previews');
+$('#homeIndicator').click(); // close Safari
+await sleep(350);
+check('safari closed', !$('.safari-app'));
+
+$('[data-app="appstore"]').click();
+await sleep(350);
+check('app store mounted', !!$('.appstore-app'));
+check('5 store tabs', $$('.as-tab').length === 5);
+check('today hero shown', !!$('.as-hero'));
+const gamesTab = $$('.as-tab').find((t) => t.dataset.tab === 'games');
+gamesTab?.click();
+await sleep(80);
+check('games list shown (4 items)', $$('.as-list .as-item').length === 4);
+const getBtn = $('.as-get');
+getBtn?.click();
+await sleep(60);
+check('GET becomes OPEN', !!getBtn && getBtn.textContent === 'OPEN');
+$('#homeIndicator').click();
+await sleep(350);
+check('app store closed', !$('.appstore-app'));
+
+$('#dock [data-app="calculator"]').click();
+await sleep(300);
+check('calculator mounted', !!$('.calc-app'));
+['7', '×', '8', '='].forEach((k) => $(`.calc-btn[data-k="${k}"]`)?.click());
+check('7×8=56', $('#calcDisp').textContent === '56');
+$('.calc-btn[data-k="AC"]')?.click();
+check('AC resets display', $('#calcDisp').textContent === '0');
+$('#homeIndicator').click();
+await sleep(350);
+
+$('[data-app="weather"]').click();
+await sleep(300);
+check('weather preview screen', !!$('.mini-app') && /Weather/.test($('.mini-app h2')?.textContent || ''));
+$('.mini-app .ma-home')?.click();
+await sleep(350);
+check('preview returns to Start Screen', $('#screen').dataset.state === 'home' && !$('.mini-app'));
+
+$$('#pageDots .dot')[1].click();
+check('dot navigates to page 2', $('#homeTrack').style.transform.includes('-50%') && $$('#pageDots .dot')[1].classList.contains('active'));
+$$('#pageDots .dot')[0].click();
+check('dot navigates back to page 1', !$('#homeTrack').style.transform.includes('-50%') && $$('#pageDots .dot')[0].classList.contains('active'));
 
 console.log('· lock & power menu');
 $('#homeIndicator').click();

@@ -254,11 +254,20 @@ body {
 .cw-sub { margin-top: 6px; font-size: 13px; font-weight: 500; opacity: 0.75; }
 
 /* app icons */
-.home-grid {
-  position: absolute; top: 340px; left: 0; right: 0;
-  display: flex; justify-content: center; gap: 34px;
-  padding: 0 28px;
+.home-pages { position: absolute; inset: 0; overflow: hidden; z-index: 2; touch-action: pan-y; }
+.home-track {
+  display: flex; width: 200%; height: 100%;
+  transition: transform 0.42s cubic-bezier(0.25, 0.8, 0.25, 1);
+  will-change: transform;
 }
+.home-page { position: relative; width: 50%; height: 100%; }
+.home-grid {
+  position: absolute; top: 316px; left: 0; right: 0;
+  padding: 0 10px;
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 26px 20px;
+}
+.page2-grid { top: 118px; }
 .app-icon {
   appearance: none; border: none; background: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
@@ -274,9 +283,69 @@ body {
 .app-glyph svg { width: 62px; height: 62px; display: block; }
 .app-label { font-size: 12.5px; font-weight: 500; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.55); }
 
-.page-dots { position: absolute; bottom: 118px; left: 0; right: 0; display: flex; justify-content: center; gap: 7px; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.35); }
+.page-dots { position: absolute; bottom: 124px; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: 7px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.35); cursor: pointer; }
 .dot.active { background: rgba(255,255,255,0.95); }
+
+/* ---------- dock + real glass (refraction / specular / rims — not flat glassmorphism) ---------- */
+.dock {
+  position: absolute; left: 14px; right: 14px; bottom: 22px; height: 86px;
+  z-index: 4;
+  display: flex; align-items: center; justify-content: space-evenly;
+  padding: 0 10px;
+  border-radius: 30px;
+}
+.dock .app-icon { position: relative; z-index: 1; width: 66px; gap: 0; }
+.dock .app-label { display: none; }
+.dock .app-glyph, .dock .app-glyph svg { width: 60px; height: 60px; }
+.dock .app-icon:active { transform: scale(0.9); }
+
+.glass-dock {
+  background:
+    linear-gradient(180deg,
+      rgba(255,255,255,0.34) 0%,
+      rgba(255,255,255,0.16) 28%,
+      rgba(255,255,255,0.10) 55%,
+      rgba(255,255,255,0.17) 88%,
+      rgba(255,255,255,0.30) 100%);
+  -webkit-backdrop-filter: blur(30px) saturate(210%) contrast(1.08) brightness(1.08);
+  backdrop-filter: blur(30px) saturate(210%) contrast(1.08) brightness(1.08);
+  box-shadow:
+    0 18px 36px rgba(4,8,20,0.45),
+    0 3px 10px rgba(4,8,20,0.30),
+    inset 0 1.5px 0 rgba(255,255,255,0.85),
+    inset 0 -2px 0 rgba(20,30,60,0.38),
+    inset 0 14px 24px rgba(255,255,255,0.14),
+    inset 0 -16px 26px rgba(10,20,50,0.22);
+  overflow: hidden;
+  isolation: isolate;
+}
+/* primary specular sheen sweeping across the pane */
+.glass-dock::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background:
+    linear-gradient(160deg,
+      rgba(255,255,255,0.55) 0%,
+      rgba(255,255,255,0.10) 22%,
+      rgba(255,255,255,0) 46%,
+      rgba(255,255,255,0) 62%,
+      rgba(255,255,255,0.12) 84%,
+      rgba(255,255,255,0.38) 100%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+/* secondary highlight: light pooling along the curved lower edge */
+.glass-dock::after {
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: 1.5px; height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(60% 100% at 50% 100%, rgba(255,255,255,0.34), rgba(255,255,255,0));
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+/* no backdrop-filter → thicker frosted fallback so it still reads as glass */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-dock { background: linear-gradient(180deg, rgba(255,255,255,0.50), rgba(255,255,255,0.28)); }
+}
 
 /* ---------- app layer ---------- */
 .app-layer { z-index: 20; background: #fff; opacity: 0; transform: scale(0.94); pointer-events: none; }
@@ -874,3 +943,126 @@ body.fs-on .fs-exit { display: block; }
   .stage { padding-top: 8px; gap: 6px; }
   .ctl-btn { padding: 7px 14px; font-size: 12.5px; }
 }
+
+/* =========================================================
+   MINI APPS: App Store · Calculator · previews
+   ========================================================= */
+
+/* --- placeholder screen for apps without a full build --- */
+.mini-app {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #f7f8fa, #eceef3);
+  color: #1c1c1e;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 44px 34px; gap: 14px;
+}
+.screen[data-theme="dark"] .mini-app { background: linear-gradient(180deg, #121214, #000); color: #fff; }
+.mini-app .ma-glyph { width: 96px; height: 96px; filter: drop-shadow(0 14px 26px rgba(0,0,0,0.25)); }
+.mini-app .ma-glyph svg { width: 96px; height: 96px; display: block; border-radius: 22px; }
+.mini-app h2 { font-size: 26px; font-weight: 700; margin: 8px 0 0; }
+.mini-app p { font-size: 14.5px; line-height: 1.55; opacity: 0.62; margin: 0; max-width: 300px; }
+.mini-app .ma-home {
+  margin-top: 16px; padding: 12px 24px; border: none; border-radius: 999px;
+  background: #0a84ff; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.mini-app .ma-home:active { transform: scale(0.97); }
+
+/* --- App Store --- */
+.appstore-app {
+  position: absolute; inset: 0;
+  background: #f2f2f7; color: #1c1c1e;
+  display: flex; flex-direction: column;
+}
+.screen[data-theme="dark"] .appstore-app { background: #000; color: #fff; }
+.as-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 66px 20px 18px; }
+.as-title { font-size: 32px; font-weight: 700; letter-spacing: 0.2px; margin: 0 0 14px; }
+.as-hero {
+  border-radius: 18px; padding: 20px; color: #fff; margin-bottom: 14px;
+  box-shadow: 0 12px 26px rgba(0,0,0,0.16);
+}
+.as-hero-kicker { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; opacity: 0.85; }
+.as-hero-title { font-size: 24px; font-weight: 800; margin-top: 7px; }
+.as-hero-sub { font-size: 13.5px; opacity: 0.92; margin-top: 5px; line-height: 1.4; }
+.as-list { display: flex; flex-direction: column; gap: 10px; }
+.as-item {
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; border-radius: 16px; padding: 10px 12px;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.06);
+}
+.screen[data-theme="dark"] .as-item { background: #1c1c1e; box-shadow: none; }
+.as-item-icon {
+  width: 52px; height: 52px; border-radius: 13px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  color: #fff; font-size: 24px; font-weight: 700;
+  box-shadow: inset 0 0.5px 0 rgba(255,255,255,0.4);
+}
+.as-item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.as-item-info b { font-size: 15.5px; font-weight: 600; }
+.as-item-info small { font-size: 12.5px; opacity: 0.55; margin-top: 2px; }
+.as-get {
+  border: none; background: #e3e3e8; color: #0a84ff;
+  font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+  padding: 7px 18px; border-radius: 999px; cursor: pointer; min-width: 66px;
+}
+.screen[data-theme="dark"] .as-get { background: #2c2c2e; }
+.as-get:active { transform: scale(0.95); }
+.as-get.open { background: #0a84ff; color: #fff; }
+.as-gheader { font-size: 13px; font-weight: 600; letter-spacing: 0.7px; opacity: 0.5; margin: 20px 0 8px; }
+.as-search input {
+  width: 100%; border: none; outline: none; border-radius: 12px;
+  padding: 12px 14px; font: inherit; font-size: 16px;
+  background: #e3e3e8; color: inherit;
+}
+.screen[data-theme="dark"] .as-search input { background: #1c1c1e; }
+.as-row {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #fff; padding: 13px 15px; border-radius: 12px; margin-bottom: 8px;
+  font-size: 15px;
+}
+.screen[data-theme="dark"] .as-row { background: #1c1c1e; }
+.as-row .s-value { opacity: 0.5; font-size: 14px; }
+.as-tabs {
+  flex: 0 0 auto;
+  display: flex; justify-content: space-around; align-items: flex-start;
+  padding: 8px 4px 26px;
+  background: color-mix(in srgb, #f2f2f7 86%, transparent);
+  border-top: 0.5px solid rgba(0,0,0,0.14);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+.screen[data-theme="dark"] .as-tabs { background: rgba(8,8,8,0.9); border-top-color: rgba(255,255,255,0.16); }
+.as-tab {
+  appearance: none; border: none; background: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font: inherit; font-size: 10.5px; font-weight: 500;
+  color: #8e8e93; padding: 2px 10px;
+}
+.as-tab.sel { color: #0a84ff; }
+.as-tab-ico { display: grid; place-items: center; height: 24px; }
+
+/* --- Calculator --- */
+.calc-app {
+  position: absolute; inset: 0; background: #000; color: #fff;
+  display: flex; flex-direction: column;
+  padding: 70px 14px 36px;
+}
+.calc-display {
+  flex: 0 0 auto; min-height: 104px;
+  display: flex; align-items: flex-end; justify-content: flex-end;
+  font-size: 64px; font-weight: 300; letter-spacing: -1.5px;
+  padding: 0 10px 12px; overflow: hidden; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.calc-display.small { font-size: 42px; }
+.calc-pad { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }
+.calc-btn {
+  appearance: none; border: none; cursor: pointer;
+  width: 100%; aspect-ratio: 1; align-self: center;
+  border-radius: 50%; background: #333336; color: #fff;
+  font: inherit; font-size: 26px; font-weight: 400;
+  transition: filter 0.12s;
+}
+.calc-btn:active { filter: brightness(1.5); }
+.calc-btn.fn { background: #a5a5aa; color: #000; }
+.calc-btn.op { background: #ff9f0a; color: #fff; }
+.calc-btn.zero { grid-column: span 2; aspect-ratio: auto; height: 100%; border-radius: 999px; }

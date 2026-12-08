@@ -28,6 +28,7 @@
     battery: S('<path d="M12 20.2s-7.4-4.6-7.4-10A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.4 3.1c0 5.4-7.4 10-7.4 10z" fill="currentColor" stroke="none"/>'),
     privacy: S('<path d="M12 3.1l7.4 3.1v5.4c0 4.7-3.1 8.7-7.4 10.4-4.3-1.7-7.4-5.7-7.4-10.4V6.2L12 3.1z"/><path d="M9.2 12.1l2 2 3.8-4"/>'),
     safari: S('<circle cx="12" cy="12" r="8.7"/><path d="M15.4 8.6l-2.1 5.4-5.4 2.1 2.1-5.4 5.4-2.1z" fill="currentColor" stroke-width="1.2"/>'),
+    download: S('<path d="M12 3.5v11.2M7.6 10.3 12 14.7l4.4-4.4"/><path d="M4.8 17.2v2A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.8-1.8v-2"/>'),
     about: S('<circle cx="12" cy="12" r="8.7"/><path d="M12 11.2v5M12 7.8v.4"/>'),
     update: S('<path d="M12 4.2v9.8M8.4 10.6L12 14.2l3.6-3.6"/><path d="M4.8 15.4v2.2a2.4 2.4 0 0 0 2.4 2.4h9.6a2.4 2.4 0 0 0 2.4-2.4v-2.2"/>'),
     storage: S('<rect x="3.4" y="6" width="17.2" height="12" rx="2.4"/><path d="M7 10h.4M7 14h.4M11 10h6M11 14h4"/>'),
@@ -120,7 +121,108 @@
     </g>
   </svg>`;
 
+  /* ===================== Home-screen app icons ===================== */
+  const APP_ICONS = {};
+  function tile(id, c1, c2, inner) {
+    APP_ICONS[id] =
+      `<svg viewBox="0 0 62 62" xmlns="http://www.w3.org/2000/svg">` +
+      `<defs><linearGradient id="ag-${id}" x1="0" y1="0" x2="0" y2="1">` +
+      `<stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>` +
+      `<rect width="62" height="62" rx="14.5" fill="url(#ag-${id})"/>${inner}</svg>`;
+  }
+  const W = (p) => `<g fill="#fff">${p}</g>`;
+
+  tile('phone', '#6df079', '#2ecb50',
+    W(`<g transform="translate(14.8 14.8) scale(1.3)"><path d="M7.2 3.8l2.6 4.2-2 2c1.2 2.6 3.4 4.8 6 6l2-2 4.2 2.6-1.4 3.2c-.5 1-1.7 1.5-2.8 1.2C10 19.6 4.4 14 3.2 7.2 2.9 6.1 3.4 4.9 4.4 4.4l2.8-1.6z"/></g>`));
+  tile('messages', '#6ef17d', '#28c74f',
+    W(`<path d="M31 14c-9.4 0-17 5.6-17 12.5 0 4.1 2.6 7.8 6.6 10.1-.6 2.5-2.2 4.8-4.5 6.6 3.1-.4 6-1.5 8.5-3.1 1.8.5 3.7.7 5.7.7 9.4 0 17-5.6 17-12.5S40.4 14 31 14z"/>`));
+  tile('mail', '#5eb6ff', '#1476ff',
+    W(`<path d="M15 23.5h32a3.5 3.5 0 0 1 3.5 3.5v12a3.5 3.5 0 0 1-3.5 3.5H15A3.5 3.5 0 0 1 11.5 39v-12A3.5 3.5 0 0 1 15 23.5z"/><path d="M13 25.2l16.6 10.6a2.2 2.2 0 0 0 2.8 0L49 25.2" fill="none" stroke="#5eb6ff" stroke-width="2.6"/></g><g>`));
+  tile('facetime', '#5ef08a', '#1fc455',
+    W(`<rect x="11" y="21" width="26" height="19" rx="5"/><path d="M39.5 26.5L49 21v19l-9.5-5.5z"/>`));
+  tile('calendar', '#ffffff', '#f2f2f7',
+    `<text x="31" y="24" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FF3B30" font-family="-apple-system,Helvetica,Arial">${new Date().toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</text>` +
+    `<text x="31" y="50" text-anchor="middle" font-size="27" font-weight="300" fill="#1c1c1e" font-family="-apple-system,Helvetica,Arial">${new Date().getDate()}</text>`);
+  tile('photos', '#ffffff', '#f5f5f7',
+    `<g transform="translate(31,31)">${['#F9C40A', '#F28B22', '#E8493B', '#D6339C', '#7B5CF0', '#3B82F6', '#0FB5AE', '#57B84A']
+      .map((c, i) => `<ellipse cx="0" cy="-9" rx="5.4" ry="10.5" fill="${c}" opacity="0.92" transform="rotate(${i * 45})"/>`).join('')}</g>`);
+  tile('camera', '#8e8e93', '#3a3a3c',
+    W(`<rect x="11" y="21" width="40" height="26" rx="6"/><path d="M23.5 21l2.8-5h9.4l2.8 5z"/></g><circle cx="31" cy="34" r="8.5" fill="#3a3a3c"/><circle cx="31" cy="34" r="4.6" fill="#fff"/>`));
+  tile('clock', '#1c1c1e', '#000000',
+    `<circle cx="31" cy="31" r="20" fill="#0a0a0a" stroke="rgba(255,255,255,0.28)" stroke-width="1.4"/>` +
+    `<g stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M31 14.5v3.5M31 44v3.5M14.5 31h3.5M44 31h3.5"/></g>` +
+    `<path d="M31 31V21.5M31 31l6.5 4.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>` +
+    `<path d="M31 31l-3.5 8.5" stroke="#FF3B30" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<circle cx="31" cy="31" r="2.1" fill="#fff"/>`);
+  tile('notes', '#ffd60a', '#ffcc00',
+    `<rect x="9" y="12" width="44" height="9" rx="4" fill="#fff"/>` +
+    `<g stroke="rgba(0,0,0,0.28)" stroke-width="2.6" stroke-linecap="round"><path d="M16 30h30M16 38h30M16 46h19"/></g>`);
+  tile('reminders', '#ffffff', '#f5f5f7',
+    ['#FF3B30', '#FF9500', '#007AFF', '#8E8E93'].map((c, i) =>
+      `<circle cx="18" cy="${21 + i * 9}" r="3.6" fill="${c}"/><path d="M26 ${21 + i * 9}h19" stroke="#d1d1d6" stroke-width="3" stroke-linecap="round"/>`).join(''));
+  tile('news', '#ffffff', '#f7f7f7',
+    `<path d="M21 45V20l20 25V20" fill="none" stroke="#FF3B30" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
+  tile('books', '#FFB340', '#FF7B00',
+    W(`<path d="M31 21c-4-2.8-9-4.2-14-4.2v24.4c5 0 10 1.4 14 4.2 4-2.8 9-4.2 14-4.2V16.8c-5 0-10 1.4-14 4.2z"/><path d="M31 21v24.4" stroke="#ff8c00" stroke-width="2"/></g><g>`));
+  tile('appstore', '#41b9ff', '#0a76ff',
+    `<g stroke="#fff" stroke-width="4.4" stroke-linecap="round" fill="none"><path d="M31 16L21 42"/><path d="M31 16l10 26"/><path d="M20.5 39.5h21"/></g>`);
+  tile('weather', '#41b9ff', '#0a76ff',
+    `<circle cx="24" cy="25" r="7.5" fill="#FFD60A"/>` +
+    `<path d="M27 45a7.2 7.2 0 0 1 .6-14.3A9.6 9.6 0 0 1 45 33.8 6.6 6.6 0 0 1 43.5 45z" fill="#fff"/>`);
+  tile('stocks', '#1c1c1e', '#000000',
+    `<path d="M14 17v31h34" stroke="rgba(255,255,255,0.35)" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+    `<path d="M17 41l9.5-11 6.5 5.5L44 22" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="M38.5 21.5H45v6.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`);
+  tile('maps', '#7ed98a', '#58b6e8',
+    `<g stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"><path d="M8 44c10.5 0 14-11 24-13.5S46 33 54 31"/><path d="M22 10c2 8-2 14-2 22s4 12 2 20"/></g>` +
+    `<path d="M41 36c-3.6-4.6-5.5-7.4-5.5-10a5.5 5.5 0 1 1 11 0c0 2.6-1.9 5.4-5.5 10z" fill="#FF3B30"/><circle cx="41" cy="26" r="2.3" fill="#fff"/>`);
+  tile('podcasts', '#a06bf8', '#6a2fd0',
+    `<circle cx="31" cy="35" r="5.6" fill="#fff"/><rect x="29.4" y="38" width="3.2" height="9" rx="1.6" fill="#fff"/>` +
+    `<g stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M24 30.5a10 10 0 0 1 14 0"/><path d="M19.5 25.5a17 17 0 0 1 23 0"/><path d="M15.5 21a23 23 0 0 1 31 0"/></g>`);
+  tile('tv', '#1c1c1e', '#000000',
+    `<text x="31" y="40" text-anchor="middle" font-size="21" font-weight="700" fill="#fff" font-family="Helvetica,Arial,sans-serif">tv</text>`);
+  tile('health', '#ffffff', '#f5f5f7',
+    `<path transform="translate(14.8 13.5) scale(1.35)" d="M12 20.2s-7.4-4.6-7.4-10A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.4 3.1c0 5.4-7.4 10-7.4 10z" fill="#FF2D55"/>`);
+  tile('wallet', '#2c2c2e', '#0a0a0a',
+    `<rect x="14" y="14" width="34" height="9" rx="2.5" fill="#FF9F0A"/><rect x="14" y="24.5" width="34" height="9" rx="2.5" fill="#34C759"/>` +
+    `<rect x="14" y="35" width="34" height="9" rx="2.5" fill="#0A84FF"/><rect x="12" y="45" width="38" height="7" rx="3.5" fill="#48484a"/>`);
+  tile('home', '#ffffff', '#f5f5f7',
+    `<path d="M31 15L14 29.5V47a3 3 0 0 0 3 3h9.5V37.5h9V50H45a3 3 0 0 0 3-3V29.5z" fill="#FF9F0A"/>` +
+    `<rect x="28.2" y="41" width="5.6" height="9" rx="1.2" fill="#fff"/>`);
+  tile('shortcuts', '#ff5fa2', '#8a5cf6',
+    W(`<rect x="14" y="14" width="19" height="19" rx="5.5"/><rect x="29" y="29" width="19" height="19" rx="5.5" opacity="0.8"/>`));
+  tile('files', '#ffffff', '#f5f5f7',
+    `<path d="M14 23a3.5 3.5 0 0 1 3.5-3.5h7.8l4.2 5.2H44A3.5 3.5 0 0 1 47.5 28v14A3.5 3.5 0 0 1 44 45.5H17.5A3.5 3.5 0 0 1 14 42z" fill="#4DA3FF"/>`);
+  tile('translate', '#4da3ff', '#0a6cff',
+    `<rect x="11" y="15" width="25" height="20" rx="5.5" fill="#fff"/>` +
+    `<text x="23.5" y="30.5" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0a6cff" font-family="Helvetica,Arial">A</text>` +
+    `<rect x="28" y="30" width="23" height="18" rx="5.5" fill="#fff"/>` +
+    `<text x="39.5" y="44" text-anchor="middle" font-size="14" fill="#0a6cff" font-family="Helvetica,Arial">文</text>`);
+  tile('calculator', '#1c1c1e', '#000000',
+    `<rect x="12" y="13" width="38" height="11" rx="3" fill="#2c2c2e"/>` +
+    [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => {
+      const x = 12 + c * 9.8, y = 28.5 + r * 7.6;
+      const fill = c === 0 ? '#a5a5a5' : (c === 3 ? '#FF9F0A' : '#3a3a3c');
+      return `<rect x="${x}" y="${y}" width="8.4" height="6.4" rx="2" fill="${fill}"/>`;
+    }).join('')).join(''));
+  tile('voicememos', '#1c1c1e', '#000000',
+    [8, 20, 30, 24, 15, 9].map((h, i) =>
+      `<rect x="${15 + i * 5.6}" y="${31 - h / 2}" width="3.6" height="${h}" rx="1.8" fill="#FF3B30"/>`).join(''));
+  tile('fitness', '#111111', '#000000',
+    `<g fill="none" stroke-linecap="round"><circle cx="31" cy="31" r="17" stroke="#FA114F" stroke-width="5.5"/>` +
+    `<circle cx="31" cy="31" r="11.5" stroke="#92E82A" stroke-width="5.5"/>` +
+    `<circle cx="31" cy="31" r="6" stroke="#1AD5E0" stroke-width="5.5"/></g>`);
+  tile('tips', '#ffd60a', '#ffab00',
+    W(`<path d="M31 15a11.5 11.5 0 0 1 6.8 20.8c-1.5 1.1-2.6 2.4-2.6 4.2h-8.4c0-1.8-1.1-3.1-2.6-4.2A11.5 11.5 0 0 1 31 15z"/><rect x="26.5" y="42" width="9" height="4.4" rx="2.2"/><rect x="28.2" y="48" width="5.6" height="3.4" rx="1.7"/></g><g>`));
+  tile('music', '#ffffff', '#f7f7f7',
+    `<g fill="#FA2D48"><ellipse cx="21.5" cy="43" rx="6.3" ry="5.3"/><ellipse cx="39.5" cy="39.5" rx="6.3" ry="5.3"/>` +
+    `<path d="M27.5 42.5V20.5l18-4v22" fill="none" stroke="#FA2D48" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>`);
+
+  APP_ICONS.safari = SAFARI_GLYPH;
+  APP_ICONS.settings = SETTINGS_GLYPH;
+
   window.ICONS = ICONS;
   window.APPLE_LOGO = APPLE_LOGO;
   window.APP_GLYPHS = { safari: SAFARI_GLYPH, settings: SETTINGS_GLYPH };
+  window.APP_ICONS = APP_ICONS;
 })();
